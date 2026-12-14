@@ -38,6 +38,14 @@ class Tests{
 
  [STAThread] public static void Main(){
  TestPipe();
+ string gc=@"{""items"":{""16477149823"":[""Gold Clockwork Headphones"",""GCWHP"",6543,7000,7000,4,2,-1,-1,-1,1],""80000000001"":[""Pending price"","""",-1,-1,0],""12345"":[""Short record"","""",555,-1]}}";
+ string old=@"{""items"":{""22"":[""Hat"",""H"",800,1000,1000,4,2,-1,-1]}}";
+ var requested=new System.Collections.Generic.List<string>();
+ var rawCatalog=Api.Catalog((url,body)=>{requested.Add(url);return Task.FromResult(url==Api.CurrentCatalog?gc:old);}).Result;
+ Check(requested.Count==1&&requested[0]==Api.CurrentCatalog&&Market.Parse(rawCatalog).ContainsKey("16477149823"),"v2 preferred even if legacy catalog works");
+ Check(Api.Catalog((url,body)=>Task.FromResult(url==Api.CurrentCatalog?"{}":old)).Result.Contains("tradelens_legacy"),"invalid v2 falls back to marked legacy data");
+ var inventoryGc=new Api();inventoryGc.LoadId(123,(url,body)=>Task.FromResult(@"{""data"":[{""assetId"":16477149823,""userAssetId"":1}]}")).Wait();
+ Check(inventoryGc.ids.Single()=="16477149823","large asset ID in inventory");
  var db=Market.Parse("{\"items\":{\"22\":[\"Hat\",\"H\",800,1000,1000,4,2,-1,-1],\"23\":[\"Cap\",\"\",2000,-1,2000,3,2,-1],\"24\":[\"Other\",\"\",2000,2000,2000,4,2,1]}}");
  Check(db["22"].rap==800&&db["22"].value==1000&&db["23"].Price==2000,"Value and RAP parsing");
  var m=new Market(new[]{db["22"],db["22"]},db.Values,20,5,true,0,true);
@@ -47,6 +55,7 @@ class Tests{
  api.Load("Test",(url,body)=>Task.FromResult(pages[pageIndex++])).Wait();
  Check(api.ids.Count==2&&api.held==1,"mocked pages, copies, holds");
  Application.EnableVisualStyles();
+ using(var lookupForm=new TradeLens(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"))))lookupForm.CatalogCheck(gc,Check);
  using(var w=new TradeLens(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")))){
  w.GetType().GetField("sample",flags).SetValue(w,true);call(w,"ResetItems");
  Check(w.Controls.OfType<Button>().Count(x=>x.Text=="Credits")==1,"credits button");
@@ -357,7 +366,7 @@ partial class TradeLens {
   var page=OwnersPage.Parse("{\"data\":[{\"price\":123},{\"price\":110}]}",true);
   check(page.lowest==110,"lowest resale listing");
   check(Volume("{\"volumeDataPoints\":[{\"date\":\"2026-05-01T00:00:00Z\",\"value\":10},{\"date\":\"2026-05-10T00:00:00Z\",\"value\":4}]}",new DateTime(2026,5,11))==4,"rolling sales window");
-  check(ReleaseVersion("{\"tag_name\":\"v11.0.1\"}")>new Version(11,0,0,0),"release comparison");
+  check(ReleaseVersion("{\"tag_name\":\"v11.0.2\"}")>new Version(11,0,1,0),"release comparison");
   extra.practice=new[]{"0"};SetSlot(0,0,one);SetSlot(1,0,two);
   check(PracticeSwap()&&extra.practice.Single()=="1"&&owned.First()==one&&!PracticeSwap(),"practice inventory isolated");
   ClearTrade();
@@ -374,5 +383,24 @@ partial class TradeLens {
   check(outbox.Count==3,"price crossing and milestone");ExtraAlerts(testState,new[]{"0","1"},db,55,now);
   check(outbox.Count==3,"no duplicate daily summary or targets");
   one.rap-=5;outbox.Clear();extra=new ExtraSettings();ads=null;Switch(false);
+ }
+}
+partial class TradeLens {
+ internal void CatalogCheck(string raw,Action<bool,string> check){
+  real=ReadPrices(raw);ResetItems();
+  search.Text="The Jade Catseye";
+  check(chosen!=null&&chosen.id=="b:939596"&&!addButton.Enabled,"offline bundle metadata without invented prices");
+  search.Text="3727395";check(chosen!=null&&chosen.name=="Signature Kicks","bundle ID search");
+  search.Text="6386515563933";check(chosen!=null&&chosen.name=="Blue Galaxy Gaze","bundle alias lookup");
+  foreach(string q in new[]{"gold clockwork headphones","GCWHP","16477149823","gold headphones","Gold Clockwork Head Phones","clockwork gold"}){
+   search.Text=q;filter.Text=q;
+   if(q=="gold headphones")check(chosen.name=="Gold Headphones","exact title ranks before partial matches");
+   else check(chosen!=null&&chosen.id=="16477149823","headphones top match "+q);
+   check(results.Items.Cast<Item>().Any(x=>x.id=="16477149823")&&pickerList.Items.Count==1&&((Item)pickerList.Items[0]).id=="16477149823","Item Search and Assistant "+q);
+  }
+  AddItem();check(owned.Single().Price==7000,"headphones priced in Planner");
+  search.Text="pending price";AddItem();
+  check(chosen.id=="80000000001"&&!addButton.Enabled&&owned.Count==1&&!db.ContainsKey(chosen.id),"unpriced searchable without zero-value trades");
+  check(db["12345"].Price==555,"short RAP-only record");
  }
 }

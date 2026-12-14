@@ -12,7 +12,7 @@ using Dict=System.Collections.Generic.Dictionary<string,object>;
 partial class TradeLens {
  const string Repo="https://github.com/systxm32/TradeLens/releases/latest";
  const string LoginPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
- string updateText="Current version 11.0";Image wallpaper;
+ string updateText="Current version 11.0.2";Image wallpaper;
  bool checkingRelease;
  void RememberAccount(string name){
   if(name!="")extra.accounts=new[]{name}.Concat(extra.accounts).Distinct(StringComparer.OrdinalIgnoreCase).Take(25).ToArray();
@@ -50,7 +50,7 @@ partial class TradeLens {
    var latest=ReleaseVersion(await Api.Request("https://api.github.com/repos/systxm32/TradeLens/releases/latest",null));
    if(IsDisposed)return;
    bool newer=latest>typeof(TradeLens).Assembly.GetName().Version;
-   updateText=newer?"Update available   v"+latest.ToString(3):"Running v11.0   •   No newer stable release";
+   updateText=newer?"Update available   v"+latest.ToString(3):"Running v11.0.2   •   No newer stable release";
    if(newer&&!background&&MessageBox.Show(this,"TradeLens "+latest.ToString(3)+" is available. Open GitHub to download it?","TradeLens update",MessageBoxButtons.YesNo)==DialogResult.Yes)Browse(Repo);
   }catch{updateText="Could not check releases. Open GitHub to check manually.";}
   finally{checkingRelease=false;if(label!=null&&!label.IsDisposed)label.Text=updateText;}

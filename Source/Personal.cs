@@ -99,11 +99,12 @@ partial class TradeLens {
   if(personalItems==null)return;
   var items=personalIds==null?owned:personalIds.Where(db.ContainsKey).Select(id=>db[id]).ToList();
   var q=personalFilter.Text.Trim().ToLowerInvariant();
+  var matches=Item.Matcher(q);
   int start=Math.Max(0,personalItems.TopIndex);
   personalItems.BeginUpdate();personalItems.Items.Clear();available.Clear();
   foreach(var group in items.GroupBy(x=>x.id).OrderByDescending(g=>g.First().Price)){
    Item x=group.First();available[x.id]=Math.Max(0,group.Count()-halves[0].Filled.Count(y=>y.id==x.id));
-   if(x.key.Contains(q)||x.id==q)personalItems.Items.Add(x);
+   if(matches(x))personalItems.Items.Add(x);
   }
   if(personalItems.Items.Count>0)personalItems.TopIndex=Math.Min(start,personalItems.Items.Count-1);
   personalItems.EndUpdate();

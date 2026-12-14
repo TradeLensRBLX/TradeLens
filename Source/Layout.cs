@@ -16,7 +16,17 @@ partial class TradeLens:Form {
  Dictionary<string,Item> db=new Dictionary<string,Item>(),real=new Dictionary<string,Item>();
  List<Item> owned=new List<Item>();
  string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TradeLens");
- string cache {get{return Path.Combine(folder,"catalog.json");}}
+ string cache {get{return Path.Combine(folder,"catalog-full.json");}}
+ string offlineCatalog {get{return File.Exists(cache)?cache:File.Exists(Path.Combine(folder,"catalog-v2.json"))?Path.Combine(folder,"catalog-v2.json"):Path.Combine(folder,"catalog.json");}}
+ Dictionary<string,Item> unpriced=new Dictionary<string,Item>();
+ bool legacyCatalog;
+ Dictionary<string,Item> ReadPrices(string raw,bool oldCache=false,bool imported=false){
+  var extraItems=new Dictionary<string,Item>();
+  var items=Market.Parse(raw,extraItems);
+  legacyCatalog=oldCache||raw.Contains("\"tradelens_legacy\":true");
+  if(!imported)LimitedIndex.FillSearch(items,extraItems);
+  unpriced=extraItems;return items;
+ }
  string saved {get{return Path.Combine(folder,"selection.txt");}}
  bool sample,busy,filling;
  DateTime last=DateTime.MinValue;
@@ -50,7 +60,7 @@ partial class TradeLens:Form {
    if(title=="Limited")col.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
    g.Columns.Add(col);
   }
-  g.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0||sample||e.ColumnIndex<0||(check&&e.ColumnIndex==0))return;var item=g.Rows[e.RowIndex].Tag as Item;if(item!=null)try{Process.Start("https://www.rolimons.com/item/"+item.id);}catch{}};
+  g.CellDoubleClick+=(s,e)=>{if(e.RowIndex<0||sample||e.ColumnIndex<0||(check&&e.ColumnIndex==0))return;var item=g.Rows[e.RowIndex].Tag as Item;if(item!=null)try{Process.Start(LimitedIndex.Link(item.id));}catch{}};
   return g;
  }
  public TradeLens():this(null){}
@@ -130,7 +140,7 @@ partial class TradeLens:Form {
 
   lookup.Enabled=!sample&&!busy&&db.Count>0;
   refresh.Enabled=import.Enabled=!busy;
-  addButton.Enabled=!busy&&chosen!=null;user.Enabled=!sample&&!busy;bag.Enabled=search.Enabled=!busy;
+  addButton.Enabled=!busy&&chosen!=null&&chosen.Price>0;user.Enabled=!sample&&!busy;bag.Enabled=search.Enabled=!busy;
   source.Text=sample?"DEMO   /   Fictional prices":info;
 
  }
@@ -142,18 +152,19 @@ partial class TradeLens:Form {
    long stamp=Reading.Now;
    if(File.Exists(cache)&&DateTime.UtcNow-File.GetLastWriteTimeUtc(cache)<TimeSpan.FromSeconds(90)){
     stamp=new DateTimeOffset(File.GetLastWriteTimeUtc(cache)).ToUnixTimeSeconds();
-    real=Market.Parse(File.ReadAllText(cache));info="Cached   ·   "+File.GetLastWriteTime(cache).ToString("g");
+    real=ReadPrices(File.ReadAllText(cache));info="Cached   ·   "+File.GetLastWriteTime(cache).ToString("g");
    }else{
     if(DateTime.UtcNow-last<TimeSpan.FromSeconds(90))throw new Exception("Wait 90 seconds between refreshes.");
     last=DateTime.UtcNow;
-    string raw=await Api.Request("https://www.rolimons.com/itemapi/itemdetails",null);
-    real=Market.Parse(raw);info="Rolimon’s   ·   "+real.Count.ToString("N0")+" items   ·   "+DateTime.Now.ToString("g");
+    string raw=await LimitedIndex.Live();
+    real=ReadPrices(raw);info="Rolimon’s   ·   "+real.Count.ToString("N0")+" items   ·   "+DateTime.Now.ToString("g");
     try{Directory.CreateDirectory(folder);File.WriteAllText(cache,raw);stamp=new DateTimeOffset(File.GetLastWriteTimeUtc(cache)).ToUnixTimeSeconds();}catch{}
    }
-   CatalogStamp(stamp);sample=false;ResetItems();
+   CatalogStamp(stamp);sample=false;ResetItems();if(legacyCatalog)Notice("Legacy prices loaded. Refresh in 90 seconds for newer items.",true);
   }catch(Exception ex){
-   if(real.Count==0&&File.Exists(cache))try{real=Market.Parse(File.ReadAllText(cache));info="Offline cache   ·   "+File.GetLastWriteTime(cache).ToString("g");if(!sample){CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(cache)).ToUnixTimeSeconds());ResetItems();}}catch{}
-   Notice(ex.Message+(real.Count==0?" Import catalog JSON.":" Prices unchanged."),true);
+   if(real.Count==0&&File.Exists(offlineCatalog))try{real=ReadPrices(File.ReadAllText(offlineCatalog),offlineCatalog!=cache);info="Offline cache   ·   "+File.GetLastWriteTime(offlineCatalog).ToString("g");if(!sample){CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(offlineCatalog)).ToUnixTimeSeconds());ResetItems();}}catch{}
+   if(real.Count==0&&!sample){LimitedIndex.FillSearch(real,unpriced);FilterResults();}
+   Notice(ex.Message+(real.Count==0?" Offline item names only.":" Prices unchanged."),true);
   }finally{busy=false;State();}
  }
  void Import(){
@@ -161,7 +172,7 @@ partial class TradeLens:Form {
    if(f.ShowDialog()!=DialogResult.OK)return;
    try{
     if(new FileInfo(f.FileName).Length>16000000)throw new Exception("File too large.");
-    real=Market.Parse(File.ReadAllText(f.FileName));info="Imported   ·   "+real.Count+" items   ·   Check price dates";CatalogStamp(0);sample=false;ResetItems();
+    real=ReadPrices(File.ReadAllText(f.FileName),false,true);info="Imported   ·   "+real.Count+" items   ·   Check price dates";CatalogStamp(0);sample=false;ResetItems();
    }catch(Exception ex){Notice(ex.Message,true);}
   }
  }

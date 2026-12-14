@@ -29,7 +29,7 @@ class AlertCard {
   string footer=uid==null?"TradeLens webhook test · Sample data":"TradeLens · Roblox ID "+uid;
   if(metric=="RAP")footer+=" · Estimate assumes one sale";
   var embed=new Dictionary<string,object>{{"author",new{name="TradeLens  •  Rolimon's",url="https://www.rolimons.com/"}},{"title",title},{"description",desc},{"color",ColorCode},{"fields",fields},{"footer",new{text=footer}}};
-  if(id!=null)embed["url"]="https://www.rolimons.com/item/"+id;
+  if(id!=null)embed["url"]=LimitedIndex.Link(id);
   if(image!=null)embed["thumbnail"]=new{url=image};
   return embed;
  }
@@ -179,7 +179,7 @@ partial class TradeLens {
    Dictionary<string,Item> prices;
    if(File.Exists(cache)&&DateTime.UtcNow-File.GetLastWriteTimeUtc(cache)<TimeSpan.FromSeconds(90))prices=Market.Parse(File.ReadAllText(cache));
    else{
-    var raw=await Api.Request("https://www.rolimons.com/itemapi/itemdetails",null);if(state!=watch)return;
+    var raw=await LimitedIndex.Live();if(state!=watch)return;
     prices=Market.Parse(raw);
     try{Directory.CreateDirectory(folder);File.WriteAllText(cache,raw);}catch{}
    }
@@ -194,8 +194,8 @@ partial class TradeLens {
     var group=route.Skip(offset).Take(4).ToList();
     var images=new Dictionary<string,string>();
     try{
-     var ids=String.Join(",",group.Select(card=>card.id).Distinct());
-     images=Thumbs.Links(await Api.Request("https://thumbnails.roblox.com/v1/assets?assetIds="+ids+"&size=150x150&format=Png&isCircular=false",null));
+     var ids=String.Join(",",group.Select(card=>card.id).Where(id=>!id.StartsWith("b:")).Distinct());
+     if(ids!="")images=Thumbs.Links(await Api.Request("https://thumbnails.roblox.com/v1/assets?assetIds="+ids+"&size=150x150&format=Png&isCircular=false",null));
     }catch{}
     if(state!=watch)return;
     outbox.Enqueue(new Delivery{url=route.Key,body=WatchState.Payload(group.Select(card=>Brand(card.Embed(api.uid.ToString(),images.ContainsKey(card.id)?images[card.id]:null))).ToArray())});

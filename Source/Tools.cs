@@ -61,7 +61,7 @@ partial class TradeLens {
   toolNav=new Button[sections.Length];
   for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,61+47*i,176,40,()=>SelectTool(k));}
   source=Caption(toolsPage,"",22,449,175,78,9,muted);
-  Caption(toolsPage,"TradeLens   /   v11.0",22,532,175,38,10,muted,true);
+  Caption(toolsPage,"TradeLens   /   v11.0.2",22,532,175,38,10,muted,true);
   desk=Place(toolsPage,new Panel{BackColor=panel},212,61,896,527);desk.Anchor=wide;
   toolInfo=Caption(toolsPage,"",212,5,475,45,15,ink,true);
   toolQuery=Place(toolsPage,new TextBox{BackColor=tile,ForeColor=ink,Font=new Font("Segoe UI",11),BorderStyle=BorderStyle.FixedSingle},693,14,415,32);
@@ -71,7 +71,7 @@ partial class TradeLens {
   toolQuery.TextChanged+=(s,e)=>{
    if(!toolQuery.Focused)return;
    string q=toolQuery.Text.Trim().ToLowerInvariant();suggestions.Items.Clear();
-   if(q!="")suggestions.Items.AddRange(db.Values.Where(x=>x.key.Contains(q)).OrderByDescending(x=>x.id==q).ThenBy(x=>x.name).Take(30).ToArray());
+   if(q!="")suggestions.Items.AddRange(Item.Find(db.Values,q).Take(30).ToArray());
    suggestions.Visible=suggestions.Items.Count>0;if(suggestions.Visible)suggestions.SelectedIndex=0;
   };
   Action choose=()=>{var x=suggestions.SelectedItem as Item;if(x==null)return;focusItem=x;toolQuery.Text=x.name;extra.query=x.id;SelectTool(toolIndex);};
@@ -181,9 +181,9 @@ partial class TradeLens {
     foreach(var x in items){
      if(version!=toolVersion||IsDisposed)return;
      detail.Text="Checking "+x.name+"…";long price=-1,vol=-1;
-     try{var page=await OwnersPage.Listings(x.id,"","",Api.Request);price=page.lowest;}catch{}
+     if(!x.id.StartsWith("b:"))try{var page=await OwnersPage.Listings(x.id,"","",Api.Request);price=page.lowest;}catch{}
      if(version!=toolVersion||IsDisposed)return;
-     try{vol=Volume(await Api.Request("https://economy.roblox.com/v1/assets/"+x.id+"/resale-data",null),DateTime.UtcNow);}catch{}
+     if(!x.id.StartsWith("b:"))try{vol=Volume(await Api.Request("https://economy.roblox.com/v1/assets/"+x.id+"/resale-data",null),DateTime.UtcNow);}catch{}
      if(version!=toolVersion||IsDisposed)return;
      var delta=PriceChange(x.Price,price);bool deal=delta.HasValue&&delta.Value<=-(double)min.Value&&!x.projected;
      if(deal)deals++;
@@ -195,7 +195,7 @@ partial class TradeLens {
    }finally{if(!single.IsDisposed)single.Enabled=multi.Enabled=true;}
   };
   single.Click+=async(s,e)=>await scan(new[]{item});multi.Click+=async(s,e)=>await scan(stars.Where(db.ContainsKey).Take(5).Select(id=>db[id]).ToArray());
-  Do("Open listing",16,473,170,()=>{if(grid.CurrentRow!=null)Browse("https://www.roblox.com/catalog/"+((Item)grid.CurrentRow.Tag).id);});
+  Do("Open listing",16,473,170,()=>{if(grid.CurrentRow!=null){var target=(Item)grid.CurrentRow.Tag;Browse(target.id.StartsWith("b:")?"https://www.roblox.com/bundles/"+target.bundle:"https://www.roblox.com/catalog/"+target.id);}});
   Do("Compare",198,473,130,()=>{if(grid.CurrentRow!=null){focusItem=(Item)grid.CurrentRow.Tag;SelectTool(2);}});
   toolFoot.Text="High activity means 70+ reported sales in 7 days. Medium means 7–69. Watchlist scans check up to five items.";
  }

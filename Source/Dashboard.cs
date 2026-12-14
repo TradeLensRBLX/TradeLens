@@ -77,7 +77,7 @@ partial class TradeLens {
  }
  void UpdateStar(){
   if(searchStar==null)return;
-  searchStar.Enabled=chosen!=null;
+  searchStar.Enabled=chosen!=null&&chosen.Price>0;
   searchStar.Text=chosen!=null&&stars.Contains(chosen.id)?"Unwatch":"Watch";
  }
  ComboBox MarketDrop(string[] names,int x,int w){
@@ -151,13 +151,13 @@ partial class TradeLens {
  void RefreshMarket(){
   if(marketRows==null||!marketPage.Visible)return;
   string q=marketQuery.Text.Trim().ToLowerInvariant();
-  var items=db.Values.Where(x=>x.key.Contains(q)||x.id==q);
+  var items=db.Values.Where(Item.Matcher(q));
   int mode=marketView.SelectedIndex;
   if(mode==1)items=items.Where(x=>stars.Contains(x.id));
   if(mode==2)items=items.Where(x=>Movement(x)>0).OrderByDescending(Movement);
   else if(mode==3)items=items.Where(x=>Movement(x)<0).OrderBy(Movement);
   else if(mode==4)items=items.OrderByDescending(Score).ThenBy(x=>x.name);
-  else if(mode==7)items=owned.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).Select(g=>g.First()).Where(x=>x.key.Contains(q));
+  else if(mode==7)items=owned.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).Select(g=>g.First()).Where(Item.Matcher(q));
   else items=items.Where(x=>mode==5?x.projected:mode==6?x.hyped:true).OrderBy(x=>x.name);
   var list=items.ToArray();
   updatingMarket=true;marketRows.BeginUpdate();marketRows.Items.Clear();marketRows.Items.AddRange(list);

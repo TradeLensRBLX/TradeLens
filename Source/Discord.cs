@@ -191,7 +191,7 @@ partial class TradeLens {
   if(File.Exists(cache)&&DateTime.UtcNow-File.GetLastWriteTimeUtc(cache)<TimeSpan.FromSeconds(90)){
    try{return Market.Parse(File.ReadAllText(cache));}catch{}
   }
-  var raw=await Api.Request("https://www.rolimons.com/itemapi/itemdetails",null);
+  var raw=await LimitedIndex.Live();
   var prices=Market.Parse(raw);
   try{Directory.CreateDirectory(folder);File.WriteAllText(cache,raw);}catch{}
   return prices;

@@ -8,7 +8,7 @@ A dash means unavailable and * indicates a partial total. Est. substitutes RAP f
 These are possible trades, not live offers. No trades are submitted. No passwords are needed.
 The app stores selection IDs and catalog data under LocalAppData/TradeLens.
 Import JSON accepts the saved response from
-https://www.rolimons.com/itemapi/itemdetails
+https://api.rolimons.com/items/v2/itemdetails
 The source folder is optional. It includes the C# sources and build and test scripts.
 
 Version 5
@@ -105,3 +105,11 @@ Compare items shows up to eight limiteds. The median-change scenario requires fo
 Portfolio compares saved profile snapshots and shows simple concentration and trend suggestions. The goal calculation assumes repeated percentage gains. It cannot guarantee a trade route. Practice trades use a separate inventory and never affect Roblox.
 Optional daily reports and milestone alerts require a complete inventory price match. Thresholds monitor either direction for any catalog item. The first reading sets a baseline. Reports and exits can be routed to separate webhook URLs. Keep all URLs private. Alerts require starting the monitor and an awake, online computer.
 Switch accounts from Tools. Windows sign-in launch, automatic monitoring at sign-in and GitHub update checks are disabled by default. The launch option registers the current EXE path for your own Windows account. Turn it off before moving the EXE. Update checks open GitHub with your approval and installation is manual. Local backgrounds should stay in their original folder.
+
+Version 11.0.1
+TradeLens now requests the v2 catalog first. Refresh after 90 seconds if the app reports legacy prices. Search by asset ID, acronym or words in any order. Item Search can display entries without a usable price. These stay out of trade calculations until a price is available.
+
+Version 11.0.2
+TradeLens checks Rolimon’s v2 item feed against its public catalog and recognizes both bundle and asset IDs where available. The December 14, 2026 audit found 2,592 entries, including 160 bundles. Of these, 2,564 had a positive Value or RAP. The other 28 remain searchable. No prices are embedded in the offline index. Coverage refers to Rolimon’s catalog, not every Roblox UGC collectible.
+Bundle-only entries do not use asset-only owner or resale lookups. Public Roblox inventory coverage depends on the inventory endpoint.
+To repeat the audit in Source, save the v2 itemdetails JSON, original itemapi/itemdetails JSON, and www.rolimons.com/catalog HTML. Run .\audit.ps1 v2.json legacy.json catalog.html results.csv to generate a CSV and matching JSON snapshot. Use new output filenames.

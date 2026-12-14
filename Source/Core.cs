@@ -13,10 +13,21 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 [assembly:System.Reflection.AssemblyTitle("TradeLens")]
-[assembly:System.Reflection.AssemblyVersion("11.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("11.0.2.0")]
 
 class Item {
- public string id,name,key;
+ public string id,name,key,bundle="";
+ string compact;
+ public static string Simple(string text){return String.Concat(text.ToLowerInvariant().Where(Char.IsLetterOrDigit));}
+ public static Func<Item,bool> Matcher(string text){
+  var q=text.Trim().ToLowerInvariant();var tight=Simple(q);
+  var words=q.Split(new[]{' ','\t','-'},StringSplitOptions.RemoveEmptyEntries);
+  return x=>x.key.Contains(q)||x.id==q||(tight.Length>0&&((x.compact??(x.compact=Simple(x.key))).Contains(tight)||(words.Length>1&&words.All(w=>x.key.Contains(w)))));
+ }
+ public static IEnumerable<Item> Find(IEnumerable<Item> items,string text){
+  var q=text.Trim().ToLowerInvariant();
+  return items.Where(Matcher(q)).OrderBy(x=>x.id==q?-4:x.bundle!=""&&x.bundle==q?-3:String.Equals(x.name,q,StringComparison.OrdinalIgnoreCase)?-2:q!=""&&x.key.Contains(" "+q+" ")?-1:x.Price<=0&&q!=""?Int32.MaxValue:x.key.Contains(q)?x.key.IndexOf(q):Int32.MaxValue-1).ThenBy(x=>x.name);
+ }
  public long value,rap;
  public int d,t;
  public bool projected,hyped;
@@ -38,16 +49,23 @@ class Market {
   return "Value  "+Number(rows.Sum(x=>Math.Max(x.value,0)))+(missing?"*":"")+"     RAP  "+(Number(rows.Sum(x=>Math.Max(x.rap,0)))+(rows.Any(x=>x.rap<=0)?"*":""))+(missing?"     Est.  "+Number(rows.Sum(x=>x.Price)):"");
  }
  public static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=16000000,RecursionLimit=40};}
- public static Dictionary<string,Item> Parse(string raw){
+ public static Dictionary<string,Item> Parse(string raw,Dictionary<string,Item> unpriced=null){
   var obj=Json().Deserialize<Dict>(raw);
   var db=new Dictionary<string,Item>();
   if(obj==null||!obj.ContainsKey("items")||!(obj["items"] is Dict))throw new Exception("Expected Rolimon’s itemdetails JSON.");
+  var aliases=obj.ContainsKey("tradelens_bundles")?obj["tradelens_bundles"] as Dict:null;
   foreach(var row in (Dict)obj["items"]){
    var a=row.Value as System.Collections.IList;
-   if(a==null||a.Count<8||!Regex.IsMatch(row.Key,@"^[0-9]+$"))continue;
+   if(a==null||a.Count<4||!Regex.IsMatch(row.Key,@"^(?:b:)?[0-9]+$"))continue;
    try{
-    var x=new Item{id=row.Key,name=Convert.ToString(a[0]),key=(a[0]+" "+a[1]+" "+row.Key).ToLowerInvariant(),rap=Convert.ToInt64(a[2]),value=Convert.ToInt64(a[3]),d=Convert.ToInt32(a[5]),t=Convert.ToInt32(a[6]),projected=Convert.ToInt32(a[7])==1,hyped=a.Count>8&&Convert.ToInt32(a[8])==1};
+    Func<int,long> number=i=>{long n;return i<a.Count&&long.TryParse(Convert.ToString(a[i]),out n)?n:-1;};
+    string name=Convert.ToString(a[0]);if(String.IsNullOrWhiteSpace(name))continue;
+    var x=new Item{id=row.Key,name=name,key=(name+" "+a[1]+" "+row.Key).ToLowerInvariant(),rap=number(2),value=number(3),d=(int)number(5),t=(int)number(6),projected=number(7)==1,hyped=number(8)==1};
+    x.bundle=LimitedIndex.Bundle(x.id);
+    if(aliases!=null&&aliases.ContainsKey(x.id)&&Regex.IsMatch(Convert.ToString(aliases[x.id]),@"^[0-9]+$"))x.bundle=Convert.ToString(aliases[x.id]);
+    if(x.bundle!="")x.key+=" "+x.bundle;
     if(x.Price>0&&x.Price<1000000000000L&&x.rap<1000000000000L)db[x.id]=x;
+    else if(x.Price<=0&&unpriced!=null)unpriced[x.id]=x;
    }catch(FormatException){}catch(OverflowException){}
   }
   if(db.Count==0)throw new Exception("No usable catalog items found.");
@@ -97,13 +115,25 @@ class Market {
  }
 }
 class Api {
+ public const string CurrentCatalog="https://api.rolimons.com/items/v2/itemdetails";
+ public const string LegacyCatalog="https://www.rolimons.com/itemapi/itemdetails";
+ public static async Task<string> Catalog(Func<string,string,Task<string>> fetch){
+  try{
+   string raw=await fetch(CurrentCatalog,null);
+   Market.Parse(raw);return raw;
+  }catch(Exception e){
+   if(e.Message.StartsWith("Rate limited"))throw;
+  }
+   var older=await fetch(LegacyCatalog,null);
+   var doc=Market.Json().Deserialize<Dict>(older);Market.Parse(older);
+   doc["tradelens_legacy"]=true;return Market.Json().Serialize(doc);
+ }
  internal static HttpClient client=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=16000000};
  public static async Task<string> Request(string url,string body){
   using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,url)){
-   req.Headers.UserAgent.ParseAdd("TradeLens/11.0");
+   req.Headers.UserAgent.ParseAdd("TradeLens/11.0.2");
    if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
    using(var r=await client.SendAsync(req)){
-    if(!r.IsSuccessStatusCode&&(int)r.StatusCode!=429&&url=="https://www.rolimons.com/itemapi/itemdetails")return await Request("https://api.rolimons.com/items/v2/itemdetails",null);
     if((int)r.StatusCode==429)throw new Exception("Rate limited. Please wait a minute.");
     if((int)r.StatusCode==403)throw new Exception("Access denied. Check inventory privacy or try later.");
     r.EnsureSuccessStatusCode();return await r.Content.ReadAsStringAsync();

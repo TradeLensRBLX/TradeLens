@@ -42,6 +42,13 @@ static class Thumbs {
  }
  static async Task Fetch(string id,string url){try{cache[id]=await Download(url,96);retry.Remove(id);}catch{}}
  public static async Task Batch(string[] ids){
+  var bundles=ids.Where(id=>id.StartsWith("b:")).ToArray();
+  foreach(var id in bundles)retry[id]=DateTime.UtcNow.AddSeconds(60);
+  if(bundles.Length>0)try{
+   var images=Links(await Api.Request("https://thumbnails.roblox.com/v1/bundles/thumbnails?bundleIds="+String.Join(",",bundles.Select(id=>id.Substring(2)))+"&size=150x150&format=Png&isCircular=false",null));
+   await Task.WhenAll(bundles.Where(id=>images.ContainsKey(id.Substring(2))).Select(id=>Fetch(id,images[id.Substring(2)])));
+  }catch{}
+  ids=ids.Except(bundles).ToArray();if(ids.Length==0)return;
   foreach(var id in ids)retry[id]=DateTime.UtcNow.AddSeconds(60);
   try{
    var links=Links(await Api.Request("https://thumbnails.roblox.com/v1/assets?assetIds="+String.Join(",",ids)+"&size=150x150&format=Png&isCircular=false",null));
@@ -87,23 +94,25 @@ partial class TradeLens {
  }
  void FilterResults(){
   string q=search.Text.Trim().ToLowerInvariant();
-  var matches=db.Values.Where(x=>x.key.Contains(q)||x.id==q).OrderBy(x=>x.id==q?-1:x.key.IndexOf(q)).ThenBy(x=>x.name).ToArray();
+  var matches=Item.Find(sample?db.Values.AsEnumerable():db.Values.Concat(unpriced.Values),q).ToArray();
   results.BeginUpdate();results.Items.Clear();results.Items.AddRange(matches);
   if(matches.Length>0){results.SelectedIndex=0;results.TopIndex=0;}
   results.EndUpdate();Choose();
-  searchStatus.Text=db.Count==0?"Load catalog prices first.":matches.Length==0?"No matches. Try another name or ID.":matches.Length.ToString("N0")+" matching items";
+  searchStatus.Text=db.Count==0&&unpriced.Count>0?matches.Length.ToString("N0")+" offline matches. Refresh for live prices.":db.Count==0?"Load catalog prices first.":matches.Length==0?(legacyCatalog?"Older catalog. Refresh in 90 seconds for newer items.":"No matches. Try another name or ID."):matches.Length.ToString("N0")+" matching items   /   "+db.Count.ToString("N0")+" priced in catalog";
  }
  void Choose(){
   chosen=results.SelectedItem as Item;UpdateStar();QueueOwners();
-  addButton.Enabled=chosen!=null&&!busy;
+  addButton.Enabled=chosen!=null&&chosen.Price>0&&!busy;
   if(chosen==null){itemTitle.Text="Select an item";preview.Image=null;itemData.Text="";return;}
   preview.Image=sample?Thumbs.Sample(chosen.id):Thumbs.Get(chosen.id);
   itemTitle.Text=chosen.name;
-  itemData.Text="Value   "+Market.Number(chosen.value)+"     RAP   "+Market.Number(chosen.rap)+"\nDemand   "+chosen.Demand+"     Trend   "+chosen.Trend+"\nAsset ID   "+chosen.id+(chosen.projected?"     Projected":"")+(chosen.hyped?"     Hyped":"");
+  string identity=chosen.id.StartsWith("b:")?"Bundle ID   "+chosen.bundle:"Asset ID   "+chosen.id+(chosen.bundle==""?"":"     Bundle ID   "+chosen.bundle);
+  if(chosen.Price<=0){itemData.Text="Prices unavailable. This item cannot be valued yet.\n"+identity;return;}
+  itemData.Text="Value   "+Market.Number(chosen.value)+"     RAP   "+Market.Number(chosen.rap)+"\nDemand   "+chosen.Demand+"     Trend   "+chosen.Trend+"\n"+identity+(chosen.projected?"     Projected":"")+(chosen.hyped?"     Hyped":"");
  }
  void ClearSearch(){search.Clear();FilterResults();}
  void AddItem(){
-  if(busy||chosen==null)return;
+  if(busy||chosen==null||chosen.Price<=0)return;
   owned.Add(chosen);AddRow(bag,chosen);Save();Plan();
   searchStatus.Text="Added "+chosen.name+" to your planner.   "+owned.Count+" items in inventory.";
  }

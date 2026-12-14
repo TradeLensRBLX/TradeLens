@@ -56,6 +56,16 @@ TradeLens uses Rolimon’s assigned Value when available and Recent Average Pric
 | **Webhooks** | Get alerts in Discord when prices change or a copy leaves your inventory. |
 | **Themes** | Pick from ten presets or customize colors for each tab. Share palettes using theme files. |
 
+## v11.0.2 catalog audit
+
+TradeLens checks Rolimon’s v2 item feed against its public catalog and recognizes both bundle and asset IDs where available. The December 14, 2026 audit found 2,592 entries, including 160 bundles. Of these, 2,564 had a positive Value or RAP. The other 28 remain searchable. No prices are embedded in the offline index. Coverage refers to Rolimon’s catalog, not every Roblox UGC collectible.
+
+[Public catalog](https://www.rolimons.com/catalog) · [Item table](https://www.rolimons.com/itemtable)
+
+## v11.0.1 catalog fix
+
+TradeLens now requests the v2 catalog first. Refresh after 90 seconds if the app reports legacy prices. Search by asset ID, acronym or words in any order. Item Search can display entries without a usable price. These stay out of trade calculations until a price is available.
+
 ## What's new in v11.0
 
 Choose **Tools** and use the search box at the top right to select an item.
@@ -120,4 +130,4 @@ The build creates <code>Source\TradeLens.exe</code>. The executable is unsigned.
 ---
 
 <p align="center">Creator - <strong>u1u</strong> · @systxm on Discord<br>
-Item data provided by the <a href="https://www.rolimons.com/itemapi/itemdetails">Rolimon's API</a></p>
+Item data provided by the <a href="https://api.rolimons.com/items/v2/itemdetails">Rolimon's API</a></p>

@@ -132,6 +132,7 @@ partial class TradeLens{
   ownerVersion++;ownerDelay.Stop();ownerBusy=false;ownerRows.Clear();ownerTable.Rows.Clear();ownerCursors.Clear();nextOwners="";hiddenOwners=0;
   moreOwners.Enabled=false;refreshOwners.Enabled=chosen!=null&&!sample;
   ownerStatus.Text=chosen==null?"Select an item.":sample?"Demo only. Owner links are disabled.":"Checking public owners…";
+  if(chosen!=null&&chosen.id.StartsWith("b:")){refreshOwners.Enabled=false;ownerStatus.Text="Bundle ownership is unavailable through the asset endpoint.";return;}
   if(chosen==null||!catalog.Visible)return;
   if(sample){LoadOwners();return;}
   ownerDelay.Start();

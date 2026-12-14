@@ -160,7 +160,7 @@ partial class TradeLens {
  }
  void FindSlots(){
   string q=filter.Text.Trim().ToLowerInvariant();pickerList.BeginUpdate();pickerList.Items.Clear();
-  pickerList.Items.AddRange(db.Values.Where(x=>x.key.Contains(q)||x.id==q).OrderBy(x=>x.id==q?-1:x.key.IndexOf(q)).ThenBy(x=>x.name).ToArray());
+  pickerList.Items.AddRange(Item.Find(db.Values,q).ToArray());
   pickerList.EndUpdate();if(pickerList.Items.Count>0){pickerList.SelectedIndex=0;pickerList.TopIndex=0;}
  }
  void SetSlot(int k,int i,Item item){halves[k].items[i]=item;picker.Hide();DrawTrade();}
