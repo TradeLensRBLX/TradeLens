@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="104" viewBox="0 0 470 104" role="img" aria-label="TradeLens">
+<g transform="translate(-6,-3) scale(.26)" stroke="#161b22" stroke-width="7" fill="none" stroke-linejoin="round">
+<polygon points="47,303 71,258 69,79 148,66 159,68 160,109 229,112 231,118 231,239 255,239 319,248 320,75 341,74 375,92 374,274 386,296 372,319 329,341 230,353 123,346 61,326" fill="#10151e"/>
+<polyline points="160,109 135,108 120,114 121,298"/>
+<polyline points="231,239 231,299"/>
+<polyline points="87,277 93,281 121,289"/>
+<polyline points="231,298 314,292 343,275"/>
+<polyline points="231,289 246,289 284,294"/>
+<g fill="#0969da" stroke="none">
+<polygon points="135,199 217,203 217,213 135,209"/>
+<circle cx="205" cy="139" r="10"/>
+<circle cx="177" cy="160" r="10"/>
+<circle cx="150" cy="184" r="10"/>
+<circle cx="146" cy="229" r="10"/>
+<circle cx="178" cy="230" r="10"/>
+<circle cx="208" cy="233" r="10"/>
+<circle cx="146" cy="262" r="10"/>
+<circle cx="178" cy="263" r="10"/>
+<circle cx="208" cy="266" r="10"/>
+</g></g>
+<text x="116" y="77" font-family="Segoe UI, Arial, sans-serif" font-size="74" font-weight="500" letter-spacing="-2.5" textLength="345" lengthAdjust="spacingAndGlyphs" fill="#161b22">Trade<tspan fill="#0969da">Lens</tspan></text>
+</svg>

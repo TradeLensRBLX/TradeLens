@@ -1,2 +1,93 @@
-# TradeLens
-Roblox Trading tool
+> [!IMPORTANT]
+> **Looking for the Windows app?** Open the [latest TradeLens release](https://github.com/systxm32/TradeLens/releases/latest) and download the **.exe** under **Assets**. The source code ZIP is for developers.
+
+> [!CAUTION]
+> TradeLens never needs your Roblox password or browser cookies. Keep your Discord webhook URL private. Anyone with that URL can post to your channel.
+
+> [!NOTE]
+> **Background alerts are available in v9.4.** Start monitoring in **Webhooks**, then close the window. TradeLens keeps checking every three minutes from the Windows system tray while your PC is awake and online.
+
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/tradelens-dark.svg">
+    <img alt="TradeLens" src="./assets/tradelens-light.svg" width="410">
+  </picture>
+</h1>
+
+<p align="center">
+  <a href="https://github.com/systxm32/TradeLens/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/systxm32/TradeLens?label=release&amp;color=8957e5"></a>
+  <a href="https://github.com/systxm32/TradeLens/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/systxm32/TradeLens/total?color=2ea043"></a>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4">
+  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-7755cc">
+  <a href="https://discord.gg/D6SyGsvt9U"><img alt="Join our Discord" src="https://img.shields.io/badge/Discord-Join%20us-5865f2?logo=discord&amp;logoColor=white"></a>
+</p>
+
+<p align="center">
+  Plan Roblox limited trades, compare offers, and track your inventory on Windows.
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/systxm32/TradeLens/releases/latest">Download TradeLens</a></strong>
+  &nbsp; · &nbsp; <a href="#your-first-trade">Getting started</a>
+  &nbsp; · &nbsp; <a href="https://discord.gg/D6SyGsvt9U">Join our community server!</a>
+</p>
+
+---
+
+## Your first trade
+
+1. Open **TradeLens** and enter your Roblox username in **Planner**. Your inventory must be public.
+2. Click **Load inventory**. Leave the boxes unchecked for an automatic suggestion, or check up to four items to build your own offer.
+3. Choose a **Trade type**. For example, check two items and select **Downgrade to 3** to compare three-item bundles.
+4. Open **Trade Assistant** and click **Use checked items**. Add the items you would receive and any Robux, then read the verdict and notes.
+
+TradeLens uses Rolimon’s assigned Value when available and Recent Average Price (RAP) otherwise. Suggestions are estimates. You decide whether to send an offer on Roblox.
+
+## Explore the app
+
+| Tab | What you can do |
+| --- | --- |
+| **Planner** | Track Value, RAP, and collectible count over time. Find upgrades and downgrades within your chosen range. |
+| **Item Search** | Look up a limited by name, acronym, or asset ID. Browse public owners or available seller listings and open Roblox trade links. |
+| **Trade Assistant** | Compare up to four items per side, add Robux, and see how demand and price differences affect the offer. |
+| **Discord** | Show your active tab through Rich Presence. Optionally share Value and RAP for a separate Roblox account. |
+| **Webhooks** | Get alerts in Discord when prices change or a copy leaves your inventory. |
+| **Themes** | Pick from ten presets or customize colors for each tab separately. |
+
+## Discord alerts
+
+Enter a numeric Roblox user ID and a Discord webhook URL in **Webhooks**. Click **Test webhook** to check delivery, then **Start monitoring**. The first scan records your starting inventory.
+
+| Color | What changed |
+| --- | --- |
+| 🟢 Green | Value or RAP increased. |
+| 🔴 Red | Value or RAP decreased. |
+| 🔵 Blue | Two consecutive scans found fewer copies. A sale or trade is possible, but public data cannot confirm which. |
+
+Double-click the tray icon to reopen TradeLens. Right-click it to stop monitoring or exit. After signing out or restarting Windows, open TradeLens and start monitoring again.
+
+<details>
+<summary><strong>Saved settings and privacy</strong></summary>
+
+TradeLens saves preferences under <code>%LOCALAPPDATA%\TradeLens</code>. Windows encrypts saved inputs, including your webhook URL, for your Windows account. To forget a webhook, stop monitoring and clear the URL field. Keep this folder out of public uploads.
+
+</details>
+
+<details>
+<summary><strong>Build and test on Windows</strong></summary>
+
+TradeLens uses Windows Forms and .NET Framework 4.8. From the repository root, run these commands in Windows PowerShell.
+
+~~~powershell
+Set-Location Source
+.\build.ps1
+.\check.ps1
+~~~
+
+The build creates <code>Source\TradeLens.exe</code>. The executable is unsigned.
+
+</details>
+
+---
+
+<p align="center">Creator - <strong>u1u</strong> · @systxm on Discord</p>
