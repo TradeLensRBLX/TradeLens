@@ -5,7 +5,7 @@
 > TradeLens never needs your Roblox password or browser cookies. Keep your Discord webhook URL private. Anyone with that URL can post to your channel.
 
 > [!NOTE]
-> **Background alerts are available in v9.4.** Start monitoring in **Webhooks**, then close the window. TradeLens keeps checking every three minutes from the Windows system tray while your PC is awake and online.
+> **Background alerts** Start monitoring in **Webhooks**, then close the window. TradeLens keeps checking every three minutes from the Windows system tray while your PC is awake and online.
 
 <h1 align="center">
   <picture>
@@ -49,12 +49,41 @@ TradeLens uses Rolimon’s assigned Value when available and Recent Average Pric
 | --- | --- |
 | **Planner** | Track Value, RAP, and collectible count over time. Find upgrades and downgrades within your chosen range. |
 | **Item Search** | Look up a limited by name, acronym, or asset ID. Browse public owners or available seller listings and open Roblox trade links. |
-| **Trade Assistant** | Compare up to four items per side, add Robux, and see how demand and price differences affect the offer. |
+| **Tools** | Match trade ads, check listings, compare items, practice swaps, and manage account and alert preferences. |
+| **Market** | Find gainers and losers, watch items, track a dream item, and simulate price changes across your inventory. |
+| **Trade Assistant** | Compare offers, set a target gain, and reprice saved trades using current catalog prices. |
 | **Discord** | Show your active tab through Rich Presence. Optionally share Value and RAP for a separate Roblox account. |
 | **Webhooks** | Get alerts in Discord when prices change or a copy leaves your inventory. |
-| **Themes** | Pick from ten presets or customize colors for each tab separately. |
+| **Themes** | Pick from ten presets or customize colors for each tab. Share palettes using theme files. |
+
+## What's new in v11.0
+
+Choose **Tools** and use the search box at the top right to select an item.
+
+| Tool | How to use it |
+| --- | --- |
+| Trade finder | Load recent Rolimon's ads and filter by matching requests or selected item. Review an offer in Trade Assistant. Verify ownership and terms yourself. |
+| Deals & sales | Check the lowest returned Roblox listing and seven days of reported sales for one limited or up to five watched items. The check runs on demand. |
+| Compare items | Compare up to eight items and see how repeating the median local RAP change would affect each price. |
+| Heatmap | Open any of the 30 largest observed RAP or Value moves in Market. Drag the divider in Market to adjust the chart. |
+| Portfolio | Review concentration, profile changes, and a hypothetical path toward your goal. |
+| Practice trades | Copy Planner or add items manually. Simulate an item-only Assistant trade without changing your Planner or Roblox account. |
+| Alert settings | Add target crossings, milestones, daily summaries, Windows notifications, separate webhook destinations, and card colors. |
+| Accounts & app | Switch saved accounts, choose a background, set optional Windows sign-in behavior, or check for releases. |
+
+Trade ads show requests, not completed sales. Pricing and activity depend on public feeds. A blank or unavailable result may indicate privacy restrictions, rate limiting, or a changed endpoint. The app never buys items or sends trades.
+
+## Market and trade history
+
+Select **Watch** in Market or Item Search. Open **Webhooks** and enable **Include watchlist price changes** before starting your monitor to receive alerts for watched items.
+
+Market compares the two most recent local catalog snapshots. To start a chart, refresh the catalog again after 90 seconds. Background monitoring also records snapshots. Refresh the open catalog to see newer readings. Imported prices stay separate. The TradeLens score is a local heuristic based on demand, trend, available pricing, and risk flags. Open **Score guide** for the formula.
+
+In Trade Assistant, choose a target gain percentage to see how much more you need. Click **Save offer**, then **Compare** to see original and current differences. Mark completed trades manually. TradeLens never submits offers.
 
 ## Discord alerts
+
+Stop monitoring before editing additional destinations. Inventory exits and reports can use separate URLs. Blank fields use the primary URL. The test button sends only to the primary URL. A target triggers when a new reading crosses it. Optional daily reports run on the first complete scan at or after the local hour.
 
 Enter a numeric Roblox user ID and a Discord webhook URL in **Webhooks**. Click **Test webhook** to check delivery, then **Start monitoring**. The first scan records your starting inventory.
 

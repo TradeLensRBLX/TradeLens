@@ -1,0 +1,378 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+using System.Drawing;
+class Tests{
+ static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);Console.WriteLine("PASS "+msg);}
+ static BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+ static object field(object w,string name){return w.GetType().GetField(name,flags).GetValue(w);}
+ static void call(object w,string name){w.GetType().GetMethod(name,flags).Invoke(w,null);}
+ static void TestPipe(){
+ var listener=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
+ listener.Start();
+ using(var local=new System.Net.Sockets.TcpClient("127.0.0.1",((System.Net.IPEndPoint)listener.LocalEndpoint).Port))
+ using(var peer=listener.AcceptTcpClient())
+ using(var server=peer.GetStream()){
+ listener.Stop();
+ var client=new PresenceClient("test");
+ client.Update("Planner","");
+ var session=Task.Run(()=>client.Session(local.GetStream()));
+ var handshake=PresenceClient.Frame(server).Result;
+ Check(handshake.Item1==0&&handshake.Item2.Contains("1581968794279219233"),"Discord application ID");
+ PresenceClient.Write(server,1,"{\"evt\":\"READY\"}");
+ var msg=PresenceClient.Frame(server).Result;
+ Check(msg.Item2.Contains("Planner")&&!msg.Item2.Contains("state"),"tab only by default");
+ var parsed=Market.Json().Deserialize<System.Collections.Generic.Dictionary<string,object>>(msg.Item2);
+ PresenceClient.Write(server,1,Market.Json().Serialize(new{cmd="SET_ACTIVITY",nonce=parsed["nonce"]}));
+ PresenceClient.Write(server,3,"{}");Check(PresenceClient.Frame(server).Result.Item1==4,"IPC ping");
+ client.Update("Item Search","Value 7,528  |  RAP 7,528");
+ var next=PresenceClient.Frame(server);
+ Check(next.Wait(6500)&&next.Result.Item2.Contains("Item Search")&&next.Result.Item2.Contains("RAP 7,528"),"opt-in activity update");
+ client.Stop();var clear=PresenceClient.Frame(server);
+ Check(clear.Wait(2000)&&clear.Result.Item2.Contains("\"activity\":null"),"clear on shutdown");
+ }
+ }
+
+ [STAThread] public static void Main(){
+ TestPipe();
+ var db=Market.Parse("{\"items\":{\"22\":[\"Hat\",\"H\",800,1000,1000,4,2,-1,-1],\"23\":[\"Cap\",\"\",2000,-1,2000,3,2,-1],\"24\":[\"Other\",\"\",2000,2000,2000,4,2,1]}}");
+ Check(db["22"].rap==800&&db["22"].value==1000&&db["23"].Price==2000,"Value and RAP parsing");
+ var m=new Market(new[]{db["22"],db["22"]},db.Values,20,5,true,0,true);
+ Check(m.picks.Count==1&&m.picks[0].items[0].id=="23","manual pair, RAP fallback and projected exclusion");
+ Api api=new Api();int pageIndex=0;
+ string[] pages={"{\"data\":[{\"id\":123}]}","{\"data\":[{\"assetId\":22,\"userAssetId\":1},{\"assetId\":22,\"userAssetId\":2}],\"nextPageCursor\":\"abc\"}","{\"data\":[{\"assetId\":22,\"userAssetId\":1},{\"assetId\":23,\"isOnHold\":true}]}"};
+ api.Load("Test",(url,body)=>Task.FromResult(pages[pageIndex++])).Wait();
+ Check(api.ids.Count==2&&api.held==1,"mocked pages, copies, holds");
+ Application.EnableVisualStyles();
+ using(var w=new TradeLens(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")))){
+ w.GetType().GetField("sample",flags).SetValue(w,true);call(w,"ResetItems");
+ Check(w.Controls.OfType<Button>().Count(x=>x.Text=="Credits")==1,"credits button");
+ using(var dlg=(Form)w.GetType().GetMethod("CreateCredits",flags).Invoke(w,null)){
+ var credits=dlg.Controls.OfType<Label>().Select(x=>x.Text).ToArray();
+ Check(credits.Contains("Creator - u1u @systxm on discord")&&credits.Contains("Item data provided by the Rolimon's API"),"creator and Rolimon's API credits");
+ dlg.StartPosition=FormStartPosition.Manual;dlg.Location=new Point(-3000,-2000);dlg.Show();Application.DoEvents();
+ using(var b=new Bitmap(dlg.Width,dlg.Height)){dlg.DrawToBitmap(b,new Rectangle(Point.Empty,dlg.Size));b.Save("credits.png");}
+ }
+ Check(w.Controls.OfType<PictureBox>().Any(x=>x.AccessibleName=="TradeLens"&&x.Image!=null),"embedded Roblox Font wordmark");
+
+ var bag=(DataGridView)field(w,"bag");var give=(DataGridView)field(w,"give");var targets=(DataGridView)field(w,"targets");
+ Check(give.Rows.Count==4&&targets.Rows.Count>0,"automatic upgrade");
+ for(int i=0;i<4;i++){
+ bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
+ call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
+ w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
+ w.TestMarket(Check);
+ var mode=(ComboBox)field(w,"size");
+ bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
+ foreach(int n in new[]{3,4,4}){
+  mode.SelectedItem="Downgrade to "+n;
+  int k=give.Rows.Count;
+  long cost=k==2?2050:3150;
+  Check(targets.Rows.Count>0&&targets.Rows.Count%(n+1)==0&&mode.Text=="Downgrade to "+n,"return count "+k+" to "+n);
+  for(int j=0;j<targets.Rows.Count;j+=n+1){
+   var items=targets.Rows.Cast<DataGridViewRow>().Skip(j+1).Take(n).Select(row=>(Item)row.Tag).ToArray();
+   var total=items.Sum(x=>x.Price);
+   if(total<cost||total*100>cost*105||items.Distinct().Count()!=n||items.Any(it=>give.Rows.Cast<DataGridViewRow>().Any(r=>r.Tag==it)))throw new Exception("Invalid downgrade");
+  }
+  if(n==4&&k==2)bag.Rows[2].Cells[0].Value=true;
+ }
+ Check(give.Rows.Count==3&&((Label)field(w,"detail")).Text.Contains(3150.ToString("N0")),"combined cost and range");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("downgrade.png");}
+ mode.SelectedIndex=0;Check(targets.Rows.Count>0&&((Label)field(w,"action")).Text.Contains("Upgrade"),"switch back to upgrade");
+ call(w,"ClearChecks");
+ var aa=new Item{id="101",value=1000,rap=990,d=2};var bb=new Item{id="102",value=1100,rap=1200,d=4};
+ Check(new Evaluation(new[]{aa},new[]{bb},0,0).verdict=="Win","win verdict");
+ Check(new Evaluation(new[]{bb},new[]{aa},0,0).verdict=="Loss","loss verdict");
+ Check(new Evaluation(new[]{aa},new[]{bb},100,0).verdict=="Fair","fair verdict");
+ Check(new Evaluation(new[]{bb},new[]{aa},0,100).received==1070,"incoming Robux fee");
+ bb.projected=true;Check(new Evaluation(new[]{aa},new[]{bb},0,0).notes.Any(t=>t.Contains("Projected")),"projected warning");
+ var hist=Reading.Parse(@"var chart_data = {""nominal_scan_time"":[1700000000,1700086400000],""value"":[1500,1600],""rap"":[1200,1280],""num_limiteds"":[4,5]};");
+ Check(hist.Count==2&&hist.Last().count==5&&hist.Last().time==1700086400,"history fields and timestamps");
+ var links=Thumbs.Links(@"{""data"":[{""state"":""Completed"",""targetId"":123,""imageUrl"":""https://tr.rbxcdn.com/test""},{""state"":""Pending"",""targetId"":124}]}");
+ Check(links.Count==1&&links.ContainsKey("123"),"thumbnail IDs");
+ bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;mode.SelectedItem="Downgrade to 3";
+ w.GetType().GetField("busy",flags).SetValue(w,false);call(w,"State");
+ ((Button)field(w,"searchTab")).PerformClick();
+ ((TextBox)field(w,"search")).Text="cap";Application.DoEvents();
+ var list=(ListBox)field(w,"results");Check(list.Visible&&!bag.Visible&&list.Items.Count>=2,"search results");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("search.png");}
+ var hidden="{\"data\":["+String.Join(",",Enumerable.Repeat("{\"owner\":null,\"id\":123}",100))+"],\"nextPageCursor\":\"page2\"}";
+ const string listedJson=@"{""data"":[{""seller"":{""sellerId"":789,""sellerType"":""User"",""name"":""SampleUser""}},{""seller"":{""sellerId"":789,""sellerType"":""User""}},{""seller"":{""sellerType"":""Group"",""sellerId"":99}}],""nextPageCursor"":""s2""}";
+ Func<string,string,Task<string>> mockLookup=(url,body)=>Task.FromResult(url.Contains("/owners?")?hidden:url.Contains("/details")?@"{""CollectibleItemId"":""12345678-1234-1234-1234-123456789abc""}":url.Contains("/resellers?")?listedJson:"{}");
+ var listed=OwnersPage.Load("67494312","",false,"",mockLookup,()=>true).Result;
+ Check(listed.sellers&&listed.names[789]=="SampleUser"&&listed.copies[789]==2&&listed.copies.Count==1&&listed.next=="s2","100 hidden records trigger public sellers without private IDs");
+ var nextListing=OwnersPage.Load("67494312",listed.next,true,listed.listingId,(url,body)=>Task.FromResult(url.Contains("cursor=s2")&&url.Contains("/resellers?")?listedJson:"{}"),()=>true).Result;
+ Check(nextListing.copies[789]==2,"seller pagination stays separate");
+ var empty=OwnersPage.Load("67494312","",false,"",(url,body)=>Task.FromResult(url.Contains("/owners?")?hidden:"{}"),()=>true).Result;
+ Check(!empty.sellers&&empty.next=="page2"&&empty.copies.Count==0,"failed fallback preserves owner pagination");
+ var normal=OwnersPage.Load("67494312","",false,"",(url,body)=>Task.FromResult(@"{""data"":[{""owner"":{""id"":123,""name"":""Sample""}}]}"),()=>true).Result;
+ Check(!normal.sellers&&normal.copies.ContainsKey(123),"visible owners take priority");
+
+ var owners=OwnersPage.Parse(@"{""data"":[{""owner"":{""id"":123,""type"":""User""}},{""owner"":{""id"":123,""type"":""User""}},{""owner"":null},{""owner"":{""id"":987,""type"":""Group""}}],""nextPageCursor"":""page2""}");
+ owners.SetNames(@"{""data"":[{""id"":123,""name"":""Test""}]}");
+ Check(owners.copies.Count==1&&owners.copies[123]==2&&owners.names[123]=="Test"&&owners.hidden==2,"public copies and hidden records");
+ Check(OwnersPage.Link(123,true)=="https://www.roblox.com/users/123/trade"&&OwnersPage.Link(123,false).EndsWith("/123/profile"),"owner link formats");
+ var grid=(DataGridView)field(w,"ownerTable");
+ Check(grid.Visible&&grid.Rows.Count==6,"inline demo owners");
+ var apply=w.GetType().GetMethod("ApplyOwners",flags);
+ apply.Invoke(w,new object[]{owners,""});
+ var page2=OwnersPage.Parse(@"{""data"":[{""owner"":{""id"":123}}],""nextPageCursor"":""page2""}");
+ apply.Invoke(w,new object[]{page2,"page2"});
+ Check(grid.Rows.Count==7&&(int)grid.Rows[6].Cells[1].Value==3&&(string)field(w,"nextOwners")=="","cross-page grouping and cursor stop");
+ list.SelectedIndex=1;Check(grid.Rows.Count==6,"clear old owners on selection");
+
+ call(w,"Choose");Check(!bag.Visible&&((PictureBox)field(w,"preview")).Image!=null,"selected image");
+ {
+ int previous=bag.Rows.Count;
+ ((Button)field(w,"addButton")).PerformClick();
+ ((Button)field(w,"plannerTab")).PerformClick();
+ Check(bag.Rows.Count==previous+1&&give.Rows.Count==2&&mode.Text=="Downgrade to 3","adding from search preserves checked trade");
+ Check(bag.Parent.Top>=((Button)field(w,"plannerTab")).Bottom,"header visible");
+ var p=(ProfileView)field(w,"profile");
+ Check(p.Visible&&p.Parent.Top+p.Top>=60&&p.Bottom<((Label)field(w,"action")).Top&&bag.Visible,"inline profile above trade controls");
+ foreach(var btn in (Button[])field(p,"periods"))btn.PerformClick();
+ Check(((Label)field(p,"hover")).Text.Contains("RAP"),"graph rendering and ranges");
+ ((Button)field(w,"assistTab")).PerformClick();call(w,"UseChecked");
+ var database=(System.Collections.Generic.Dictionary<string,Item>)field(w,"db");
+ var set=w.GetType().GetMethod("SetSlot",flags);
+ set.Invoke(w,new object[]{1,0,database["21"]});
+ Application.DoEvents();
+ Check(((Label)field(w,"verdict")).Text=="Win","checked inventory transfer");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("trade.png");}
+ call(w,"Swap");Check(((Label)field(w,"verdict")).Text=="Loss","swap");
+ var big=new Item{value=2000,rap=1950,d=3,t=2};
+ var little=new Item{value=995,rap=920,d=2,t=2};
+ var premium=new Item{value=1100,rap=1000,d=3,t=2};
+ Check(new Evaluation(new[]{little,little},new[]{big},0,0).notes[0].StartsWith("Good upgrade"),"good upgrade");
+ Check(new Evaluation(new[]{premium,premium},new[]{big},0,0).notes[0].StartsWith("Bad upgrade"),"bad upgrade");
+ Check(new Evaluation(new[]{big},new[]{little,little},0,0).notes[0].StartsWith("Bad downgrade"),"bad downgrade");
+ Check(new Evaluation(new[]{big},new[]{premium,premium},0,0).notes[0].StartsWith("Good downgrade"),"good downgrade");
+ var inventoryList=(ListBox)field(w,"personalItems");
+ Check(inventoryList.Items.Count>=4,"inventory panel");
+ call(w,"ClearTrade");
+ var pick=w.GetType().GetMethod("PickPersonal",flags);
+ pick.Invoke(w,new object[]{0});pick.Invoke(w,new object[]{0});
+ Check(((System.Collections.Generic.Dictionary<string,int>)field(w,"available"))[((Item)inventoryList.Items[0]).id]==0,"personal copy reserved");
+ var firstItem=(Item)inventoryList.Items[0];
+ set.Invoke(w,new object[]{1,0,firstItem});
+ var quick=w.GetType().GetMethod("Quick",flags);
+ quick.Invoke(w,new object[]{0,100});
+ Check(((Label)field(w,"verdict")).Text=="Loss","quick Robux outgoing");
+ quick.Invoke(w,new object[]{1,-1});
+ Check(((Label)field(w,"difference")).Text.StartsWith("0 "),"fee-aware auto balance");
+ quick.Invoke(w,new object[]{1,0});quick.Invoke(w,new object[]{0,0});
+ Check(((Label)field(w,"verdict")).Text=="Fair","clear both amounts");
+ var serial=(int)field(w,"lookupSerial");
+ int beforePersonal=bag.Rows.Count;
+ w.ReadPersonal("123",serial,(url,body)=>Task.FromResult(@"{""data"":[{""assetId"":22},{""assetId"":22},{""assetId"":23,""isOnHold"":true}]}")).Wait();
+ Check(inventoryList.Items.Count==1&&bag.Rows.Count==beforePersonal&&((System.Collections.Generic.Dictionary<string,int>)field(w,"available"))["22"]==2,"independent inventory, copies and holds");
+
+ w.GetType().GetMethod("OpenPicker",flags).Invoke(w,new object[]{0,1});
+ ((TextBox)field(w,"filter")).Text="cap";
+ Check(((ListBox)field(w,"pickerList")).Items.Count>=2,"assistant catalog search");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("choose.png");}
+ Check((string)field(w,"activeTab")=="Trade Assistant","activity follows active tab");
+ ((Button)field(w,"discordTab")).PerformClick();
+ Check(((Panel)field(w,"discordView")).Visible&&((Label)field(w,"previewTab")).Text=="Discord","Discord tab and preview");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("discord-preview.png");}
+ var discordPrices=new System.Collections.Generic.Dictionary<string,Item>{{"22",new Item{value=1000,rap=900}}};
+ Func<string,string,Task<string>> reply=(url,body)=>Task.FromResult(url.Contains("usernames")?@"{""data"":[{""id"":345}]}":@"{""data"":[{""assetId"":22},{""assetId"":22,""isOnHold"":true}]}");
+ Check(!((Panel)field(w,"discordView")).Controls.OfType<Panel>().SelectMany(cardPanel=>cardPanel.Controls.Cast<Control>()).Any(childLabel=>childLabel.Text.Contains(PresenceClient.AppId)||childLabel.Text.Contains("Application ID")),"Discord application ID hidden");
+ w.FetchDiscord("@Example",discordPrices,reply,0).Wait();call(w,"UpdatePreview");
+ Check(((Label)field(w,"accountStats")).Text.Contains(2000.ToString("N0"))&&((Label)field(w,"previewStats")).Text=="","Discord username and unshared totals");
+ w.GetType().GetField("currentUser",flags).SetValue(w,"DifferentPlannerAccount");
+ call(w,"ResetItems");call(w,"UpdatePreview");
+ Check(((Label)field(w,"accountStats")).Text.Contains("@Example")&&((Label)field(w,"accountStats")).Text.Contains(1800.ToString("N0")),"Planner reset preserves Discord account and RAP");
+ w.FetchDiscord("987",discordPrices,reply,0).Wait();call(w,"UpdatePreview");
+ Check(((Label)field(w,"accountStats")).Text.Contains("ID 987")&&(string)field(w,"currentUser")=="DifferentPlannerAccount","Discord ID does not modify Planner");
+ call(w,"ClearDiscordAccount");w.FetchDiscord("987",discordPrices,reply,0).Wait();
+ Check((string)field(w,"discordStats")=="","clear rejects stale lookup");
+ var state=new WatchState();
+ var prices=new System.Collections.Generic.Dictionary<string,Item>();
+ prices["22"]=new Item{name="Example",value=1000,rap=900};
+ Check(state.Scan(new[]{"22","22"},prices,true,true,true).Count==0,"silent baseline");
+ prices["22"]=new Item{name="Example",value=1100,rap=850};
+ var changes=state.Scan(new[]{"22"},prices,true,true,true);
+ Check(changes.Count==2&&changes[0].ColorCode==AlertCard.Green&&changes[1].ColorCode==AlertCard.Red,"mixed price changes");
+ var cardJson=WatchState.Payload(changes[1].Embed("123","https://tr.rbxcdn.com/test"));
+ Check(cardJson.Contains("thumbnail")&&cardJson.Contains("Old RAP")&&cardJson.Contains("Estimated Sale Price")&&cardJson.Contains("400")&&cardJson.Contains("rolimons.com/item/22"),"RAP alert embed");
+ Check(state.Scan(new[]{"22"},prices,true,true,true).Single().ColorCode==AlertCard.Blue,"confirmed departure");
+ Check(state.Scan(new[]{"22"},prices,true,true,true).Count==0,"no duplicate departure");
+ Check(WatchState.Valid("https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv")&&!WatchState.Valid("https://example.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv"),"Discord URL validation");
+ var byId=new Api();
+ byId.LoadId(123,(url,body)=>{Check(url.Contains("/users/123/assets/collectibles"),"numeric ID lookup");return Task.FromResult("{\"data\":[]}");}).Wait();
+ ((Button)field(w,"hookTab")).PerformClick();Application.DoEvents();
+ Check(((Panel)field(w,"hooks")).Visible&&((TextBox)field(w,"hookUrl")).UseSystemPasswordChar,"webhook tab and masked URL");
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("webhook-preview.png");}
+ ((Button)field(w,"testWebhook")).PerformClick();
+ var testLog=(TextBox)field(w,"watchLog");
+ Check(testLog.Text.Contains("Test skipped"),"invalid webhook test blocked");
+ var testUrl=(TextBox)field(w,"hookUrl");
+ testUrl.Text="https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv";
+ int sentTests=0;
+ w.TestDiscordHook((endpoint,payload)=>{
+ if(endpoint==testUrl.Text+"?wait=true"&&payload.ReadAsStringAsync().Result.Contains("TradeLens webhook test")&&payload.ReadAsStringAsync().Result.Contains("embeds"))sentTests++;
+ return Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK));
+ }).Wait();
+ Check(sentTests==1&&testLog.Text.Contains("test delivered")&&field(w,"watch")==null,"single test message without monitoring");
+ w.TestDiscordHook((endpoint,payload)=>Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.NotFound))).Wait();
+ Check(testLog.Text.Contains("404")&&!testLog.Text.Contains(testUrl.Text)&&((Button)field(w,"testWebhook")).Enabled,"webhook errors and retry");testUrl.Clear();
+
+ call(w,"ClearTrade");Check(((Label)field(w,"verdict")).Text=="Trade verdict","reset");
+ string testFolder=Path.Combine(Path.GetTempPath(),"TradeLensThemeTests-"+Guid.NewGuid().ToString("N"));
+ w.GetType().GetField("folder",flags).SetValue(w,testFolder);
+ ((Button)field(w,"themeTab")).PerformClick();Application.DoEvents();
+ Check(((Panel)field(w,"themePage")).Visible&&!w.Controls.OfType<Button>().Any(b=>b.Text.Contains("demo")),"Themes replaces demo");
+ var allPresets=(Button[])field(w,"presets");
+ Check(allPresets.Length==10,"ten preset choices");
+ foreach(Button preset in allPresets) {preset.PerformClick();Application.DoEvents();}
+ ((Control)field(w,"source")).Text="Offline test data";
+ var scope=(ComboBox)field(w,"themeScope");
+ scope.SelectedIndex=0;allPresets[0].PerformClick();
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("themes.png");}
+ scope.SelectedIndex=2;allPresets[2].PerformClick();
+ Check(((Panel)field(w,"planner")).BackColor==new Palette(2)[0]&&((Panel)field(w,"assistant")).BackColor==new Palette(0)[0],"preset scoped to Planner");
+ var hexInputs=(TextBox[])field(w,"codes");
+ hexInputs[5].Text="#EFAFED";
+ w.GetType().GetMethod("SetHex",flags).Invoke(w,new object[]{5});
+ Check(((Label)field(w,"action")).ForeColor==Palette.Parse("EFAFED"),"hex color applied");
+ allPresets[4].PerformClick();
+ w.GetType().GetMethod("ChangeTheme",flags).Invoke(w,new object[]{-1});
+ Check(((Label)field(w,"action")).ForeColor==Palette.Parse("EFAFED"),"custom palette retained");
+ ((Button)field(w,"plannerTab")).PerformClick();Application.DoEvents();
+ using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("themedplanner.png");}
+ string dummyUrl="https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv";
+ using(var saveForm=new TradeLens(testFolder)){
+  ((TextBox)field(saveForm,"user")).Text="PlannerOne";
+  ((TextBox)field(saveForm,"discordAccount")).Text="DiscordTwo";
+  ((TextBox)field(saveForm,"watchId")).Text="12345";
+  ((TextBox)field(saveForm,"personalName")).Text="Third";
+  ((TextBox)field(saveForm,"hookUrl")).Text=dummyUrl;
+  ((CheckBox)field(saveForm,"rises")).Checked=false;
+  ((TextBox)field(saveForm,"search")).Text="Example";
+  prices["22"].id="22";prices["22"].key="example";
+  saveForm.GetType().GetField("real",flags).SetValue(saveForm,prices);
+  File.WriteAllLines(Path.Combine(testFolder,"selection.txt"),new[]{"22","22"});
+  call(saveForm,"ResetItems");
+  ((DataGridView)field(saveForm,"bag")).Rows[0].Cells[0].Value=true;
+  saveForm.GetType().GetMethod("SetSlot",flags).Invoke(saveForm,new object[]{0,1,prices["22"]});
+  saveForm.SaveTestOffer(Check);call(saveForm,"SaveInputs");
+  Check(!File.ReadAllText(Path.Combine(testFolder,"inputs-v1.dat")).Contains(dummyUrl),"encrypted inputs");
+ }
+ using(var fresh=new TradeLens(testFolder)){
+ Check(((TextBox)field(fresh,"user")).Text=="PlannerOne"&&((TextBox)field(fresh,"discordAccount")).Text=="DiscordTwo"&&((TextBox)field(fresh,"personalName")).Text=="Third","independent account inputs");
+ Check(((TextBox)field(fresh,"watchId")).Text=="12345"&&((TextBox)field(fresh,"hookUrl")).Text==dummyUrl&&!((CheckBox)field(fresh,"rises")).Checked&&field(fresh,"watch")==null,"restore webhook without starting");
+ fresh.GetType().GetField("real",flags).SetValue(fresh,prices);call(fresh,"ResetItems");
+ Check(((TextBox)field(fresh,"search")).Text=="Example"&&true.Equals(((DataGridView)field(fresh,"bag")).Rows[0].Cells[0].Value),"search and checked copy");
+ var draft=((Array)field(fresh,"halves")).GetValue(0);
+ Check(((Item[])draft.GetType().GetField("items").GetValue(draft))[1].id=="22","draft restored");
+ fresh.CheckTestOffer(Check);
+ ((TextBox)field(fresh,"hookUrl")).Clear();call(fresh,"SaveInputs");
+ using(var cleared=new TradeLens(testFolder))Check(((TextBox)field(cleared,"hookUrl")).Text=="","forget webhook");
+ fresh.GetType().GetField("folder",flags).SetValue(fresh,testFolder);call(fresh,"LoadTheme");
+ Check(((Label)field(fresh,"action")).ForeColor==Palette.Parse("EFAFED"),"color persistence");
+ fresh.GetType().GetField("busy",flags).SetValue(fresh,true);
+ fresh.StartPosition=FormStartPosition.Manual;fresh.Location=new Point(-3000,-2000);fresh.ShowInTaskbar=false;
+ fresh.Show();Application.DoEvents();
+ var baseline=new WatchState();baseline.ready=true;
+ fresh.GetType().GetField("watch",flags).SetValue(fresh,baseline);
+ var ticking=(System.Windows.Forms.Timer)field(fresh,"watchTimer");
+ ticking.Start();fresh.Close();Application.DoEvents();
+ Check(!fresh.Visible&&!fresh.IsDisposed&&((NotifyIcon)field(fresh,"tray")).Visible&&ticking.Enabled&&field(fresh,"watch")==baseline,"close keeps monitoring and baseline");
+ call(fresh,"RestoreWindow");
+ Check(fresh.Visible&&!((NotifyIcon)field(fresh,"tray")).Visible&&ticking.Enabled,"restore without restarting");
+ fresh.Close();call(fresh,"StopFromTray");
+ Check(fresh.Visible&&!ticking.Enabled&&field(fresh,"watch")==null,"stop from tray");
+ fresh.GetType().GetField("watch",flags).SetValue(fresh,baseline);
+ ticking.Start();fresh.Close();call(fresh,"QuitFromTray");
+ Check(fresh.IsDisposed&&field(fresh,"watch")==null,"quit from tray");
+ }
+
+ }
+
+ }
+ }
+}
+
+
+partial class TradeLens {
+ internal void TestMarket(Action<bool,string> check){
+  var start=Reading.Now-3600;
+  for(int j=0;j<8;j++){
+   var f=PriceFrame.From(db,start+j*450);
+   foreach(var pair in f.prices)pair.Value[1]+=((int.Parse(pair.Key)+j*3)%11-5)*24;
+   frames.Add(f);
+  }
+  frames.Add(PriceFrame.From(db,Reading.Now));marketStamp=Reading.Now;
+  OpenMarket();marketView.SelectedIndex=2;
+  check(marketRows.Items.Count>0&&marketRows.Items.Cast<Item>().All(x=>Movement(x)>0),"ranked RAP gainers");
+  marketView.SelectedIndex=3;check(marketRows.Items.Count>0&&marketRows.Items.Cast<Item>().All(x=>Movement(x)<0),"RAP losers");
+  marketView.SelectedIndex=0;marketQuery.Text="Azure Crown";star.PerformClick();goalButton.PerformClick();
+  marketQuery.Clear();marketView.SelectedIndex=1;
+  check(marketRows.Items.Count==1&&goalId=="0"&&whatText.Text.Contains("1,100"),"watchlist goal and simulation");
+  marketView.SelectedIndex=0;source.Text="Sample prices";marketRows.SelectedItem=db["0"];Application.DoEvents();
+  using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("market10.png");}
+  marketView.SelectedIndex=7;check(marketRows.Items.Count==4,"portfolio filter");
+  ToolsChecks(check);OpenAssistant();SetSlot(0,0,db["0"]);SetSlot(1,0,db["1"]);premium.Value=10;
+  check(targetPrice.Text.Contains("50 short"),"target gain calculator");
+  SaveOffer();SetSlot(1,0,db["3"]);SaveOffer();
+  using(var timer=new System.Windows.Forms.Timer{Interval=150}){
+   timer.Tick+=(sender,ev)=>{timer.Stop();var dlg=Application.OpenForms.Cast<Form>().First(form=>form.Text.Contains("Offer journal"));
+    check(dlg.Controls.OfType<DataGridView>().First().Rows.Count==2,"compare saved trades");
+    dlg.Close();
+   };timer.Start();JournalDialog();
+  }
+  premium.Value=5;ClearTrade();journal.Clear();
+  stars.Clear();goalId=null;frames.Clear();marketStamp=0;Switch(false);
+  check(!marketPage.Visible,"market navigation");
+ }
+ internal void SaveTestOffer(Action<bool,string> check){
+  stars.Add("22");goalId="22";notifyStars.Checked=true;
+  halves[1].items[0]=db["22"];halves[1].robux.Value=100;
+  check(SaveOffer()&&journal[0].received-journal[0].cost==70,"offer saved with fee");
+  RecordPrices(db,Reading.Now-600);CatalogStamp(Reading.Now);LoadFrames();
+  check(frames.Count==2,"local price snapshots");
+ }
+ internal void CheckTestOffer(Action<bool,string> check){
+  check(stars.Contains("22")&&goalId=="22"&&notifyStars.Checked&&journal.Count==1,"restore market and journal");
+  ClearTrade();RecallOffer(journal[0]);check(halves[1].Cash==100&&halves[0].Filled.Length==1&&journal[0].Reprice(db).delta==70,"trade replay");
+  var state=new WatchState();var alerts=new System.Collections.Generic.List<AlertCard>();
+  state.AddWatched(alerts,stars,db,true,true);check(alerts.Count==0,"watchlist silent baseline");
+  var moved=db.ToDictionary(p=>p.Key,p=>new Item{id=p.Key,name=p.Value.name,rap=p.Value.rap+25,value=p.Value.value});
+  state.AddWatched(alerts,stars,moved,true,true);check(alerts.Count==1&&alerts[0].fromWatchlist,"watchlist price change");
+  state.AddWatched(alerts,stars,db,true,true);check(alerts.Count==1,"duplicate watch alerts suppressed");
+ }
+}
+partial class TradeLens {
+ internal void ToolsChecks(Action<bool,string> check){
+  var one=db["0"];var two=db["1"];
+  var test=TradeAd.Parse("{\"trade_ads\":[[44,1700000000,44,\"Demo\",[1],[0,0],[]]]}").Single();
+  check(!test.Match(new[]{one})&&test.Match(new[]{one,one})&&test.give.Single()=="1","trade ads match duplicate quantities");
+  var currentAd=TradeAd.Parse(@"{""trade_ads"":[[44,1700000000,44,""Demo"",{""items"":[1],""robux"":90},{""items"":[0],""tags"":[5]}]]}").Single();
+  check(currentAd.offeredCash==90&&currentAd.tags=="upgrade"&&currentAd.Match(owned),"object trade ads with tags and Robux");
+  ads=new System.Collections.Generic.List<TradeAd>{test,currentAd};
+  var page=OwnersPage.Parse("{\"data\":[{\"price\":123},{\"price\":110}]}",true);
+  check(page.lowest==110,"lowest resale listing");
+  check(Volume("{\"volumeDataPoints\":[{\"date\":\"2026-05-01T00:00:00Z\",\"value\":10},{\"date\":\"2026-05-10T00:00:00Z\",\"value\":4}]}",new DateTime(2026,5,11))==4,"rolling sales window");
+  check(ReleaseVersion("{\"tag_name\":\"v11.0.1\"}")>new Version(11,0,0,0),"release comparison");
+  extra.practice=new[]{"0"};SetSlot(0,0,one);SetSlot(1,0,two);
+  check(PracticeSwap()&&extra.practice.Single()=="1"&&owned.First()==one&&!PracticeSwap(),"practice inventory isolated");
+  ClearTrade();
+  extra.compare=new[]{"0","1","2"};
+  for(int i=0;i<8;i++){
+   OpenTools(i);Application.DoEvents();
+   check(toolsPage.Visible&&desk.Controls.Count>0,"tools page "+sections[i]);
+   using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("tools"+i+".png");}
+  }
+  var testState=new WatchState();var now=new DateTime(2026,5,10,19,0,0);
+  extra.daily=extra.celebrate=true;extra.milestones="1500";extra.levels["0/0"]=one.rap+1;
+  ExtraAlerts(testState,new[]{"0"},db,55,now);check(outbox.Count==1,"daily summary");
+  one.rap+=5;ExtraAlerts(testState,new[]{"0","1"},db,55,now);
+  check(outbox.Count==3,"price crossing and milestone");ExtraAlerts(testState,new[]{"0","1"},db,55,now);
+  check(outbox.Count==3,"no duplicate daily summary or targets");
+  one.rap-=5;outbox.Clear();extra=new ExtraSettings();ads=null;Switch(false);
+ }
+}
