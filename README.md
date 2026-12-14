@@ -90,4 +90,5 @@ The build creates <code>Source\TradeLens.exe</code>. The executable is unsigned.
 
 ---
 
-<p align="center">Creator - <strong>u1u</strong> · @systxm on Discord</p>
+<p align="center">Creator - <strong>u1u</strong> · @systxm on Discord<br>
+Item data provided by the <a href="https://www.rolimons.com/itemapi/itemdetails">Rolimon's API</a></p>
