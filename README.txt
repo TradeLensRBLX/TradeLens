@@ -1,5 +1,13 @@
-TradeLens 12.1.0 - Windows
-Exit the older version from the system tray first. Open TradeLens-v12.1.0.exe.
+TradeLens 12.1.4 - Windows
+Exit the older version from the system tray first. Open TradeLens-v12.1.4.exe.
+Check an [On hold] item in Planner to preview an upgrade or downgrade, alone or alongside available items. Held copies stay out of automatic offers and cannot be imported into Trade Assistant with Use checked items. When the hold expires, refresh to update the selection.
+
+Held copies count toward inventory Value, RAP and estimated totals. Insights > Accounts lists holds separately and excludes manual additions. Held copies are visible in Trade Assistant but cannot be picked from inventory for outgoing offers. Refresh older accounts to retrieve missing hold data.
+
+Load a public account in Planner to enable inventory checks. Refresh checks immediately. TradeLens also checks every minute while visible and on return if the last check was at least 15 seconds ago. On hold copies appear separately and are excluded from offers. Market and Item Search additions are marked Manual and saved per account. Planner estimates include manual copies. Each newly received matching copy replaces one manual copy, including copies on hold. Remove row hides a live copy until you reload that account or removes a manual copy. Clear inventory disconnects the account and clears this list.
+
+Trade cards resize with the window and the item picker stays inside its card. On Windows, start monitoring once after updating. TradeLens remembers whether you left monitoring on or stopped it. Each restart takes a fresh inventory snapshot. Changes while the app was fully closed are not replayed.
+
 Refresh prices and open Trade Assistant. Click Scan screenshot at the top of You give.
 Open an image, paste with Ctrl+V, or drag it onto Trade Assistant.
 Crop out chat and unrelated items. Include the two sides and visible names.

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 class Account12 {
- public string name;public long uid,time;public string[] ids;
+ public string name;public long uid,time;public string[] ids,held;
 }
 partial class TradeLens {
  Dictionary<string,long> volumes=new Dictionary<string,long>();
@@ -48,7 +48,8 @@ partial class TradeLens {
    article=Place(insight,new Panel{BackColor=panel},226,14,882,566);
    switch(idx){case 0:Briefing();break;case 1:Optimizer();break;case 2:Dream();break;case 3:Autopsy();break;case 4:Accounts12();break;case 5:Inbox12();break;case 6:ScorePage();break;case 7:Premium12();break;}
    var p=themes[1];insight.BackColor=p[0];PaintTree(insight,p);nav[idx].BackColor=p[5];nav[idx].ForeColor=p[13];
-  }finally{insight.ResumeLayout();}
+   RememberLayout(insight);FitGrid(insight,1130,Math.Min(660,Math.Max(610,insight.Height)));
+  }finally{insight.ResumeLayout(false);}
  }
  void Alert12(string text){
   extra.inbox=new[]{DateTime.Now.ToString("MMM d, HH:mm")+"    "+text}.Concat(extra.inbox).Take(100).ToArray();
@@ -59,7 +60,7 @@ partial class TradeLens {
   if(frames.Count==0)LoadFrames();
   if(frames.Count>=2){
    var prev=frames[frames.Count-2];
-   foreach(var id in stars.Concat(owned.Select(x=>x.id)).Distinct().Where(db.ContainsKey).Take(500)){
+   foreach(var id in stars.Concat(Holdings.Select(x=>x.id)).Distinct().Where(db.ContainsKey).Take(500)){
     var a=db[id];var v=PriceChange(prev.Get(id,0),a.value);var r=PriceChange(prev.Get(id,1),a.rap);
     if(v.GetValueOrDefault()!=0||Math.Abs(r.GetValueOrDefault())>=2)Alert12(a.name+"    Value "+Pct(v)+"    RAP "+Pct(r));
    }
@@ -76,11 +77,11 @@ partial class TradeLens {
  }
  void Briefing(){
   Head("Daily briefing   /   "+DateTime.Now.ToString("ddd, MMM d"));
-  var items=owned.GroupBy(x=>x.id).Select(g=>g.First()).ToList();
+  var items=Holdings.GroupBy(x=>x.id).Select(g=>g.First()).ToList();
   var previous=frames.LastOrDefault(f=>DateTimeOffset.FromUnixTimeSeconds(f.time).LocalDateTime.Date<DateTime.Today);
   bool daily=previous!=null;
   if(!daily&&frames.Count>1)previous=frames[frames.Count-2];
-  Line12((currentUser==""?"Planner":currentUser)+"    /    "+Num(owned.Sum(x=>x.Price))+" estimated    /    "+owned.Count+" copies    /    "+items.Count(x=>x.projected||x.hyped)+" risk flags",64);
+  Line12((currentUser==""?"Planner":currentUser)+"    /    "+Num(Holdings.Sum(x=>x.Price))+" estimated    /    "+Holdings.Count+" copies    /    "+items.Count(x=>x.projected||x.hyped)+" risk flags",64);
   Head("Market activity",119);
   var moves=db.Values.Select(x=>previous==null?(double?)null:PriceChange(previous.Get(x.id,1),x.rap)).Where(v=>v.HasValue).ToList();
   Line12(previous==null?"Waiting for a second price snapshot. Refresh after 90 seconds.":moves.Count(v=>v>0)+" rising    /    "+moves.Count(v=>v<0)+" falling    /    "+moves.Count(v=>v==0)+" flat by RAP\n"+(daily?"Since yesterday or earlier":"Since last snapshot")+"   "+DateTimeOffset.FromUnixTimeSeconds(previous.time).LocalDateTime.ToString("g"),163,65);
@@ -98,16 +99,16 @@ partial class TradeLens {
   var note=Line12("Load a public inventory or add items in Item Search.",387,85);
   var candidates=Unlocked().Where(x=>!x.projected&&!x.hyped).OrderByDescending(x=>x.Price).ToArray();
   var group=Enumerable.Range(0,Math.Max(0,candidates.Length-3)).Select(i=>candidates.Skip(i).Take(4).ToArray()).FirstOrDefault(a=>a[0].Price*100<=a[3].Price*(100+Percent(spread)));
-  long total=owned.Sum(x=>x.Price);
-  foreach(var copies in owned.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price))){
+  long total=Holdings.Sum(x=>x.Price);
+  foreach(var copies in Holdings.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price))){
    var a=copies.First();double share=100d*copies.Sum(x=>x.Price)/Math.Max(1,total);
    bool up=group!=null&&group.Contains(a);
-   string rec=Locked(a)?"Locked":a.projected||a.hyped?"Review":up?"Upgrade":share>=40||a==candidates.FirstOrDefault()&&group==null?"Downgrade":"Hold";
-   string reason=rec=="Locked"?"Outgoing lock":rec=="Review"?Risk12(new[]{a}):rec=="Upgrade"?"Four similar copies":rec=="Downgrade"?(share>=40?"High concentration":"Largest eligible item"):"Outside trade group";
-   var row=grid.Rows[grid.Rows.Add(a.name,copies.Count(),Score(a),share.ToString("0.#")+"%",rec,reason)];
+   string rec=!owned.Any(x=>x.id==a.id)?"On hold":Locked(a)?"Locked":a.projected||a.hyped?"Review":up?"Upgrade":share>=40||a==candidates.FirstOrDefault()&&group==null?"Downgrade":"Hold";
+   string reason=rec=="On hold"?"Waiting for Roblox":rec=="Locked"?"Outgoing lock":rec=="Review"?Risk12(new[]{a}):rec=="Upgrade"?"Four similar copies":rec=="Downgrade"?(share>=40?"High concentration":"Largest eligible item"):"Outside trade group";
+   var row=grid.Rows[grid.Rows.Add(a.name+HoldLabel(a.id),copies.Count(),Score(a),share.ToString("0.#")+"%",rec,reason)];
    row.Tag=rec=="Upgrade"?group:rec=="Downgrade"?new[]{a}:new Item[0];
   }
-  var apply=Jump("Use in Planner",22,493,172,()=>{if(grid.CurrentRow==null)return;var ids=((Item[])grid.CurrentRow.Tag).Select(x=>x.id).ToList();if(ids.Count==0)return;filling=true;foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=ids.Remove(((Item)row.Tag).id);filling=false;Plan();size.SelectedIndex=0;Switch(false);});
+  var apply=Jump("Use in Planner",22,493,172,()=>{if(grid.CurrentRow==null)return;var ids=((Item[])grid.CurrentRow.Tag).Select(x=>x.id).ToList();if(ids.Count==0)return;filling=true;foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=!HeldRow(row)&&!row.Cells[0].ReadOnly&&ids.Remove(((Item)row.Tag).id);filling=false;Plan();size.SelectedIndex=0;Switch(false);});
   Jump("Manage locks",207,493,180,()=>{OpenStudio();scope12.SelectedIndex=2;query12.Clear();});
   Action update=()=>{var r=grid.CurrentRow;apply.Enabled=r!=null&&((Item[])r.Tag).Length>0;if(r!=null)note.Text=r.Cells[4].Value+"   /   "+r.Cells[5].Value+"\n"+(apply.Enabled?Names((Item[])r.Tag):"No outgoing trade suggested for this item.");};
   grid.CurrentCellChanged+=(s,e)=>update();update();
@@ -115,12 +116,12 @@ partial class TradeLens {
  void Dream(){
   Head("Dream item tracker");
   Item target;db.TryGetValue(goalId??"",out target);
-  long total=owned.Sum(x=>x.Price);
+  long total=Holdings.Sum(x=>x.Price);
   Line12(target==null?"Choose a limited below.":target.name+"     "+Num(target.Price)+" estimated     /     "+Num(total)+" in Planner",61);
   var bar=Place(article,new Panel{BackColor=tile},22,108,836,12);
   double portion=target==null?0:Math.Min(1,total/(double)target.Price);
   Place(bar,new Panel{BackColor=mint},0,0,(int)(836*portion),12);
-  Line12(target==null?"Search by item name, acronym or ID.":portion.ToString("P1")+" covered     /     "+Num(Math.Max(0,target.Price-total))+" remaining     /     "+(owned.Contains(target)?"Owned":"Estimate includes all copies"),133);
+  Line12(target==null?"Search by item name, acronym or ID.":portion.ToString("P1")+" covered     /     "+Num(Math.Max(0,target.Price-total))+" remaining     /     "+(Holdings.Contains(target)?"Owned":"Estimate includes all copies"),133);
   var input=Place(article,new TextBox{BorderStyle=BorderStyle.FixedSingle},22,193,500,30);
   var list=Place(article,new ListBox{IntegralHeight=false,BorderStyle=BorderStyle.None},22,236,836,220);
   Action find=()=>{list.Items.Clear();list.Items.AddRange(Item.Find(db.Values,input.Text).Take(100).ToArray());if(list.Items.Count>0)list.SelectedIndex=0;};input.TextChanged+=(s,e)=>find();find();
@@ -142,8 +143,8 @@ partial class TradeLens {
   table.CurrentCellChanged+=(s,e)=>explain();explain();
   Jump("Offer journal",22,493,170,()=>{JournalDialog();Insights(3);});Jump("Trade Assistant",209,493,178,OpenAssistant);
  }
- void CachePlayer(string name,long id,IEnumerable<string> ids){
-  extra.players=new[]{new Account12{name=name,uid=id,time=Reading.Now,ids=ids.ToArray()}}.Concat(extra.players.Where(x=>x.uid!=id&&!String.Equals(x.name,name,StringComparison.OrdinalIgnoreCase))).Take(25).ToArray();
+ void CachePlayer(string name,long id,IEnumerable<string> ids,IEnumerable<string> held=null){
+  extra.players=new[]{new Account12{name=name,uid=id,time=Reading.Now,ids=ids.ToArray(),held=(held??new string[0]).ToArray()}}.Concat(extra.players.Where(x=>x.uid!=id&&!String.Equals(x.name,name,StringComparison.OrdinalIgnoreCase))).Take(25).ToArray();
  }
  void Accounts12(){
   Head("Roblox accounts");
@@ -151,14 +152,14 @@ partial class TradeLens {
   var input=Place(article,new TextBox{Text=user.Text,BorderStyle=BorderStyle.FixedSingle,MaxLength=21},22,117,321,31);
   var load=Jump("Load by username",357,109,212,()=>{if(!busy){user.Text=input.Text;Switch(false);Lookup();}});
   load.Enabled=lookup.Enabled;input.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;load.PerformClick();}};
-  var table=Table12(167,224,"Player","Saved","Matched","Est.","RAP");
+  var table=Table12(167,224,"Player","Saved","Matched","On hold","Est.","RAP");
   long total=0,rapSum=0;
   foreach(var a in extra.players){
-   var matched=a.ids.Where(db.ContainsKey).Select(id=>db[id]).ToArray();long est=matched.Sum(x=>x.Price),r=matched.Sum(x=>Math.Max(0,x.rap));total+=est;rapSum+=r;
-   table.Rows[table.Rows.Add(a.name,DateTimeOffset.FromUnixTimeSeconds(a.time).LocalDateTime.ToString("g"),matched.Length+"/"+a.ids.Length,Num(est),Num(r)+(matched.Any(x=>x.rap<0)?"*":""))].Tag=a;
+   var holds=AccountHolds(a);var all=a.ids.Concat(holds).ToArray();var matched=all.Where(db.ContainsKey).Select(id=>db[id]).ToArray();long est=matched.Sum(x=>x.Price),r=matched.Sum(x=>Math.Max(0,x.rap));total+=est;rapSum+=r;
+   table.Rows[table.Rows.Add(a.name,DateTimeOffset.FromUnixTimeSeconds(a.time).LocalDateTime.ToString("g"),matched.Length+"/"+all.Length,holds.Length,Num(est),Num(r)+(matched.Any(x=>x.rap<0)?"*":""))].Tag=a;
   }
   Line12("Combined matched totals     "+Num(total)+" estimated     /     "+Num(rapSum)+" RAP     /     "+extra.players.Length+" accounts\nSnapshots may overlap after transfers. Missing RAP is excluded.",395,78);
-  Jump("Use saved inventory",22,492,212,()=>{if(table.CurrentRow==null||busy)return;var a=(Account12)table.CurrentRow.Tag;var items=a.ids.Where(db.ContainsKey).Select(id=>db[id]).ToList();if(items.Count==0)return;user.Text=currentUser=a.name;currentUid=a.uid;owned=items;ShowProfile(a.name,a.uid);FillBag();Switch(false);Notice("Using saved inventory. Load inventory for fresh copies.");}).Enabled=db.Count>0;
+  Jump("Use saved inventory",22,492,212,()=>{if(table.CurrentRow==null||busy)return;var a=(Account12)table.CurrentRow.Tag;var holds=AccountHolds(a);var items=a.ids.Concat(holds).Where(db.ContainsKey).Select(id=>db[id]).ToList();if(items.Count==0)return;user.Text=a.name;SelectAccount(a.name,a.uid);Copies.live=a.ids.ToList();Copies.held=holds.ToList();Copies.hidden.Clear();ShowProfile(a.name,a.uid);RebuildInventory(false);Switch(false);Notice("Using saved inventory. Load inventory for fresh copies.");}).Enabled=db.Count>0;
   Jump("Forget selected",249,492,186,()=>{if(table.CurrentRow==null)return;var a=(Account12)table.CurrentRow.Tag;extra.players=extra.players.Where(x=>x!=a).ToArray();extra.accounts=extra.accounts.Where(x=>x!=a.name).ToArray();SaveInputs();Insights(4);});
   Jump("Saved usernames",450,492,197,()=>OpenTools(7));
  }

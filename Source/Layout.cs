@@ -102,7 +102,7 @@ partial class TradeLens:Form {
   bag.CellValueChanged+=(s,e)=>{if(!filling&&e.RowIndex>=0&&e.ColumnIndex==0)Plan();};
   destination=catalog;SetupSearch();destination=planner;
   Btn("Remove row",22,652,135,Remove);
-  Btn("Clear inventory",166,652,144,()=>{if(!busy&&owned.Count>0&&MessageBox.Show("Clear the local list? Your Roblox account will not change.","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){owned.Clear();FillBag();}});
+  Btn("Clear inventory",166,652,144,()=>{if(!busy&&(owned.Count>0||currentUid>=0)&&MessageBox.Show("Clear this Planner list and disconnect automatic syncing? Your Roblox account will not change.","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){ClearPlanner();}});
   Btn("How it works",319,652,119,Guide);
   Txt("Check items to choose an offer. Clear checks for automatic mode.",22,687,416,27,9,muted);
   action=Txt("",465,261,643,32,14,mint,true);
@@ -120,7 +120,7 @@ partial class TradeLens:Form {
   size=Drop(688,195,new[]{"Automatic"},0);
   rap=Put(new CheckBox{Text="RAP-only targets",Checked=true,ForeColor=ink},895,672,207,35);
   rap.CheckedChanged+=(s,e)=>Plan();
-  destination=null;Plan();SetupThemes();SetupTray();SetupInputs();SetupRail();StartExtras();Shown+=(s,e)=>RefreshData();
+  destination=null;Plan();SetupThemes();SetupTray();SetupInputs();SetupSync();SetupRail();StartExtras();Shown+=(s,e)=>RefreshData();
  }
  Form CreateCredits(){
   var dialog=new Form{Text="TradeLens  /  Credits",Icon=Icon,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,ShowInTaskbar=false,MaximizeBox=false,MinimizeBox=false,BackColor=bg,ClientSize=new Size(450,210),AutoScaleMode=AutoScaleMode.None};
@@ -166,7 +166,7 @@ partial class TradeLens:Form {
    if(real.Count==0&&File.Exists(offlineCatalog))try{real=ReadPrices(File.ReadAllText(offlineCatalog),offlineCatalog!=cache);info="Offline cache   ·   "+File.GetLastWriteTime(offlineCatalog).ToString("g");if(!sample){CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(offlineCatalog)).ToUnixTimeSeconds());ResetItems();}}catch{}
    if(real.Count==0&&!sample){LimitedIndex.FillSearch(real,unpriced);FilterResults();}
    Notice(ex.Message+(real.Count==0?" Offline item names only.":" Prices unchanged."),true);
-  }finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
+  }finally{busy=false;State();SyncPlanner(true);RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
  }
  void Import(){
   using(var f=new OpenFileDialog{Filter="Catalog JSON|*.json;*.txt|All files|*.*"}){
@@ -183,14 +183,12 @@ partial class TradeLens:Form {
   busy=true;State();Notice("Reading public collectibles…");
   try{
    var api=new Api();await api.Load(name,Api.Request);
-   var matches=api.ids.Where(db.ContainsKey).Select(id=>db[id]).ToList();
-   if(matches.Count>0){RememberAccount(name);SaveReading(api);CachePlayer(name,api.uid,api.ids);currentUser=name;currentUid=api.uid;ShowProfile(name,api.uid);owned=matches;FillBag();Alert12("Planner loaded "+name+"   /   "+matches.Count+" copies");}
-   Notice(matches.Count+" matched   ·   "+(api.ids.Count-matches.Count)+" outside catalog   ·   "+api.held+" on hold"+(matches.Count==0?". List unchanged.":""));
+   if(!IsDisposed)ApplyInventory(name,api,true);
   }catch(Exception ex){Notice(ex.Message,true);}
   finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
  }
  void ResetItems(){
-  var checks=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>((Item)r.Tag)).Where(x=>real.ContainsKey(x.id)&&!sample&&!db.ContainsKey("0")).Select(x=>x.id).ToList();owned.Clear();if(sample)ClearSearch();
+  var checks=sample||db.ContainsKey("0")?new List<string>():PlannerChecks();owned.Clear();if(sample)ClearSearch();
   if(sample){
    db=new Dictionary<string,Item>();
    string[] names={"Azure Crown","Silver Wings","Ember Visor","Polar Cap","Mint Fedora","Nova Horns","Moon Halo","Sky Mask","Cobalt Star","Forest Band","Plum Shades","Leaf Pin","Glacier Scarf","Pink Beanie","Lunar Bloom","Copper Gear","Sun Badge","Cloud Pin","Royal Band","Solar Crown","Frost Cape","Sea Charm","Lilac Gem","Gemstone Cap","Sky Band","Azure Scarf","Lilac Hood","Amber Star","Pearl Crown","Leaf Wings","Ruby Scarf"};
@@ -201,10 +199,10 @@ partial class TradeLens:Form {
    }
    Notice("Demo only. Check one item or combine two to four.");
   }else{
-   db=real;try{if(File.Exists(saved))owned=File.ReadAllLines(saved).Where(db.ContainsKey).Select(id=>db[id]).ToList();}catch{}
+   db=real;ReadInventory();
    Notice("Enter a public Roblox username or use Item Search.");
   }
-  ReloadAssistant();FilterResults();ShowProfile(sample?"Demo":currentUser,sample?0:currentUid);State();FillBag();if(!sample&&checks.Count>0){filling=true;foreach(DataGridViewRow row in bag.Rows)if(checks.Remove(((Item)row.Tag).id))row.Cells[0].Value=true;filling=false;Plan();}
+  ReloadAssistant();FilterResults();ShowProfile(sample?"Demo":currentUser,sample?0:currentUid);State();FillBag();if(!sample&&checks.Count>0)RestoreChecks(checks);
   RestoreDraft();NotifyFrames();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);ColorRail();partnerSerial++;partnerPool.Clear();partnerName="";partnerId=0;partnerBtn12.Enabled=true;if(studio.Visible)List12();if(reports12.Visible)DisplayReport();if(toolsPage.Visible){db.TryGetValue(extra.query??"",out focusItem);focusItem=focusItem??db.Values.FirstOrDefault();SelectTool(toolIndex);}if(marketPage.Visible){LoadFrames();RefreshMarket();}
  }
  void Save(){
@@ -212,7 +210,9 @@ partial class TradeLens:Form {
  }
  void Remove(){
   if(busy||bag.CurrentRow==null)return;
-  int i=bag.CurrentRow.Index;filling=true;owned.RemoveAt(i);bag.Rows.RemoveAt(i);filling=false;Save();Plan();
+  int i=bag.CurrentRow.Index;if(i>=owned.Count)return;
+  if(!sample){if(i<liveRows)Copies.hidden.Add(owned[i].id);else Copies.added.Remove(owned[i].id);RebuildInventory(true);return;}
+  filling=true;owned.RemoveAt(i);bag.Rows.RemoveAt(i);filling=false;Save();Plan();
  }
  void AddRow(DataGridView grid,Item item){
   string name=(item.projected?"⚠ ":item.hyped?"↑ ":"")+item.name;
@@ -224,7 +224,7 @@ partial class TradeLens:Form {
   if(item.projected)grid.Rows[i].DefaultCellStyle.ForeColor=themes[1][8];
  }
  void FillBag(){
-  filling=true;bag.Rows.Clear();foreach(var item in owned)AddRow(bag,item);filling=false;Save();Plan();
+  filling=true;bag.Rows.Clear();foreach(var item in owned)AddRow(bag,item);MarkCopies();filling=false;Save();Plan();
  }
  void ClearChecks(){
   filling=true;foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=false;filling=false;Plan();
@@ -249,11 +249,12 @@ partial class TradeLens:Form {
   if(filling)return;
   var selected=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>(Item)r.Tag).ToList();
   selected.RemoveAll(Locked);UpdateTradeTypes(selected.Count);
-  ColorRail();count.Text=owned.Count+" items    "+Market.Totals(owned);
+  ColorRail();count.Text=Holdings.Count+" items    "+Market.Totals(Holdings);
   give.Rows.Clear();targets.Rows.Clear();giveTotals.Text="";summary.Text="";
-  if(owned.Count==0||selected.Count>4){
-   action.Text=owned.Count==0?"Find your next trade":"Choose up to four items";
-   detail.Text=owned.Count==0?"Load an inventory or add limiteds in Item Search.":"Uncheck items or click Clear checks to restore automatic mode.";return;
+  if(selected.Count==0&&owned.Count==0&&Holdings.Count>0){action.Text="All copies on hold";detail.Text="Check a held copy to plan ahead. Trading requires the hold to expire.";return;}
+  if(Holdings.Count==0||selected.Count>4){
+   action.Text=Holdings.Count==0?"Find your next trade":"Choose up to four items";
+   detail.Text=Holdings.Count==0?"Load an inventory or add limiteds in Item Search.":"Uncheck items or click Clear checks to restore automatic mode.";return;
   }
   bool manual=selected.Count>0;
   int receive=ReturnCount();
@@ -267,6 +268,11 @@ partial class TradeLens:Form {
    detail.Text="Receive "+Market.Number(basis)+" – "+Market.Number(basis+basis*Percent(gap)/100)+" estimated   •   Up to +"+(basis*Percent(gap)/100).ToString("N0")+" ("+gap.Text+")"+(m.give.Any(x=>x.projected)?"   •   Projected item":"");
   }
   giveTotals.Text=Market.Totals(m.give);foreach(var item in m.give)AddRow(give,item);
+  if(manual&&CheckedHold()){
+   var held=bag.Rows.Cast<DataGridViewRow>().Where(r=>HeldRow(r)&&true.Equals(r.Cells[0].Value)).Select(r=>((Item)r.Tag).id).ToList();
+   foreach(DataGridViewRow row in give.Rows)if(held.Remove(((Item)row.Tag).id))row.Cells["Limited"].Value="[On hold] "+row.Cells["Limited"].Value;
+   detail.Text="Preview only until the hold expires. "+(up?(m.give.Any(x=>x.projected)?"Projected item.":""):detail.Text);
+  }
   give.ClearSelection();
   summary.Text=m.picks.Count==0?"No matches. Try a wider gap or another selection.":"You receive   /   "+m.picks.Count+" ranked "+(m.picks.Count==1?"option":"options");
   long cost=m.give.Sum(x=>x.Price);int rank=0;

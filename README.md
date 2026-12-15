@@ -34,6 +34,22 @@
 
 ---
 
+## v12.1.4 - Plan with held items
+
+Check an [On hold] item in Planner to preview an upgrade or downgrade, alone or alongside available items. Held copies stay out of automatic offers and cannot be imported into Trade Assistant with Use checked items. When the hold expires, refresh to update the selection.
+
+## v12.1.3 - On-hold inventory totals
+
+Held copies count toward inventory Value, RAP and estimated totals. Insights > Accounts lists holds separately and excludes manual additions. Held copies are visible in Trade Assistant but cannot be picked from inventory for outgoing offers. Refresh older accounts to retrieve missing hold data.
+
+## v12.1.2 - Planner inventory sync
+
+Load a public account in Planner to enable inventory checks. Refresh checks immediately. TradeLens also checks every minute while visible and on return if the last check was at least 15 seconds ago. On hold copies appear separately and are excluded from offers. Market and Item Search additions are marked Manual and saved per account. Planner estimates include manual copies. Each newly received matching copy replaces one manual copy, including copies on hold. Remove row hides a live copy until you reload that account or removes a manual copy. Clear inventory disconnects the account and clears this list.
+
+## v12.1.1 - Window scaling and webhook restart
+
+Trade cards resize with the window and the item picker stays inside its card. On Windows, start monitoring once after updating. TradeLens remembers whether you left monitoring on or stopped it. Each restart takes a fresh inventory snapshot. Changes while the app was fully closed are not replayed.
+
 ## v12.1.0 — Screenshot scanner
 
 In **Trade Assistant**, select **Scan screenshot**, paste an image with Ctrl+V or drop an image. Windows OCR reads visible item names and labeled Robux locally. Use a clear crop of the two trade panels. Pick a slot and drag over one picture to search loaded thumbnails. Check the suggestions, edit any errors and choose **Analyze trade** to replace the draft. USD resets to zero. [Compatibility build details](Ports/README.md).

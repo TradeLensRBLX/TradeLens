@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows.Forms;
 
 class SavedInputs {
+ public System.Collections.Generic.Dictionary<string,PlannerCopies> plans=new System.Collections.Generic.Dictionary<string,PlannerCopies>();
  public ExtraSettings tools;
  public SavedOffer[] offers;
  public string[] watched;public string goal,marketSearch,marketSelection; public int marketMode,marketMetric; public bool notifyStars;public decimal scenario=10,premiumGoal=5;
@@ -14,7 +15,7 @@ class SavedInputs {
  public int spread,gap,returns,period=4,scope;
  public bool rap,up,down,exits;
  public bool[] lines;
- public string[] slots,checks,inventory;
+ public string[] slots,checks,inventory,inventoryHeld;
  public decimal[] amounts;
 }
 partial class TradeLens {
@@ -33,7 +34,7 @@ partial class TradeLens {
     marketView.SelectedIndex=data.marketMode;metric.SelectedIndex=data.marketMetric;notifyStars.Checked=data.notifyStars;change.Value=data.scenario;premium.Value=data.premiumGoal;
     filter.Text=data.pickerQuery;user.Text=data.planner;discordAccount.Text=data.discord;hookUrl.Text="";watchId.Text=data.monitor;
     rises.Checked=data.up;falls.Checked=data.down;departures.Checked=data.exits;
-    personalName.Text=data.personal;personalIds=data.inventory;personalSource=data.inventorySource??"";
+    personalName.Text=data.personal;personalIds=data.inventory;personalHeld=data.inventoryHeld??new string[0];personalSource=data.inventorySource??"";
     personalFilter.Text=data.inventoryQuery;search.Text=data.query;
     spread.SelectedIndex=data.spread;gap.SelectedIndex=data.gap;rap.Checked=data.rap;
     themeScope.SelectedIndex=data.scope;
@@ -64,10 +65,7 @@ partial class TradeLens {
     halves[i/4].items[i%4]=item;
    }
   }
-  var wanted=(inputs.checks??new string[0]).ToList();
-  filling=true;
-  foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=!Locked((Item)row.Tag)&&wanted.Remove(((Item)row.Tag).id);
-  filling=false;Plan();
+  RestoreChecks((inputs.checks??new string[0]).ToList());
   int index=Array.IndexOf(options,inputs.returns);
   if(index>=0)size.SelectedIndex=index;
   var match=results.Items.Cast<Item>().FirstOrDefault(x=>x.id==inputs.chosen);
@@ -83,14 +81,14 @@ partial class TradeLens {
    d.pickerQuery=filter.Text;d.planner=user.Text;d.discord=discordAccount.Text;d.webhook=null;d.monitor=watchId.Text;
    d.up=rises.Checked;d.down=falls.Checked;d.exits=departures.Checked;
    d.personal=personalName.Text;d.inventoryQuery=personalFilter.Text;d.query=search.Text;
-   d.inventory=personalIds;d.inventorySource=personalSource;
+   d.inventory=personalIds;d.inventoryHeld=personalIds==null?null:personalHeld;d.inventorySource=personalSource;
    d.spread=spread.SelectedIndex;d.gap=gap.SelectedIndex;d.rap=rap.Checked;d.scope=themeScope.SelectedIndex;
    d.profileName=currentUser;d.profileId=currentUid;
    d.lines=profile.Series;d.period=profile.RangeIndex;
    d.amounts=halves.SelectMany(h=>new[]{h.robux.Value,h.usd.Value}).ToArray();
    if(!pendingInputs){
     d.slots=halves.SelectMany(h=>h.items).Select(x=>x==null?null:x.id).ToArray();
-    d.checks=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>((Item)r.Tag).id).ToArray();
+    d.checks=PlannerChecks().ToArray();
     d.returns=ReturnCount();d.chosen=chosen==null?null:chosen.id;
    }
    string exitUrl=extra.exitUrl,reportUrl=extra.reportUrl,json;

@@ -107,9 +107,10 @@ partial class TradeLens {
   var detailCard=Place(marketPage,new Panel{BackColor=panel},564,142,544,453);
   selectionLabel=Caption(detailCard,"",15,6,510,40,14,ink,true);
   scoreLabel=Caption(detailCard,"",15,45,517,53,10,muted);
-  star=Act(detailCard,"Watch",15,104,138,35,()=>ToggleStar(Picked));
-  goalButton=Act(detailCard,"Set as goal",163,104,166,35,()=>{if(Picked!=null){goalId=goalId==Picked.id?null:Picked.id;MarketDetails();SaveInputs();}});
-  inspect=Act(detailCard,"View item",339,104,189,35,InspectMarket);
+  star=Act(detailCard,"Watch",15,104,93,35,()=>ToggleStar(Picked));
+  goalButton=Act(detailCard,"Set as goal",114,104,119,35,()=>{if(Picked!=null){goalId=goalId==Picked.id?null:Picked.id;MarketDetails();SaveInputs();}});
+  inspect=Act(detailCard,"View item",239,104,115,35,InspectMarket);
+  Act(detailCard,"Add to inventory",360,104,168,35,()=>{var x=Picked;if(x==null||busy||x.Price<=0){marketCount.Text="Select a priced item after refresh.";return;}AddPlannerCopy(x);marketCount.Text="Added to Planner   /   "+Holdings.Count(i=>i.id==x.id)+" copies of "+x.name;});
   chartText=Caption(detailCard,"",15,147,518,28,10,mint,true);
   itemPlot=Place(detailCard,new Plot{readout=chartText,itemMode=true},12,179,519,135);
   Caption(detailCard,"What if the price changes by",15,322,216,34,10,ink,true);
@@ -153,7 +154,7 @@ partial class TradeLens {
   if(mode==2)items=items.Where(x=>Movement(x)>0).OrderByDescending(Movement);
   else if(mode==3)items=items.Where(x=>Movement(x)<0).OrderBy(Movement);
   else if(mode==4)items=items.OrderByDescending(Score).ThenBy(x=>x.name);
-  else if(mode==7)items=owned.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).Select(g=>g.First()).Where(Item.Matcher(q));
+  else if(mode==7)items=Holdings.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).Select(g=>g.First()).Where(Item.Matcher(q));
   else items=items.Where(x=>mode==5?x.projected:mode==6?x.hyped:true).OrderBy(x=>x.name);
   var list=items.ToArray();
   updatingMarket=true;marketRows.BeginUpdate();marketRows.Items.Clear();marketRows.Items.AddRange(list);
@@ -171,22 +172,22 @@ partial class TradeLens {
   using(var b=new SolidBrush((e.State&DrawItemState.Selected)!=0?p[9]:p[1]))e.Graphics.FillRectangle(b,r);
   e.Graphics.DrawImage(sample?Thumbs.Sample(x.id):Thumbs.Get(x.id),5,r.Y+5,44,44);
   var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-  TextRenderer.DrawText(e.Graphics,(stars.Contains(x.id)?"★  ":"")+x.name,Font,new Rectangle(56,r.Y+5,r.Width-159,22),p[3],flags);
+  TextRenderer.DrawText(e.Graphics,(stars.Contains(x.id)?"★  ":"")+x.name+(marketView.SelectedIndex==7?HoldLabel(x.id):""),Font,new Rectangle(56,r.Y+5,r.Width-159,22),p[3],flags);
   TextRenderer.DrawText(e.Graphics,"Value "+Market.Number(x.value)+"     RAP "+Market.Number(x.rap)+"     Score "+Score(x),Font,new Rectangle(56,r.Y+27,r.Width-130,22),p[4],flags);
   TextRenderer.DrawText(e.Graphics,Pct(m),Font,new Rectangle(r.Width-107,r.Y+6,99,24),p[m>0?6:m<0?7:4],flags|TextFormatFlags.Right);
  }
  void MarketDetails(){
-  var x=Picked;long total=owned.Sum(a=>a.Price);
-  portfolioLabel.Text=owned.Count+" copies    •    Est. "+total.ToString("N0")+"    •    RAP "+owned.Sum(a=>Math.Max(0,a.rap)).ToString("N0");
+  var x=Picked;long total=Holdings.Sum(a=>a.Price);
+  portfolioLabel.Text=Holdings.Count+" copies    •    Est. "+total.ToString("N0")+"    •    RAP "+Holdings.Sum(a=>Math.Max(0,a.rap)).ToString("N0");
   Item target;
   if(total>0&&frames.Count>1){
    var prev=frames[frames.Count-2];
-   var was=owned.Select(a=>prev.Get(a.id,0)>0?prev.Get(a.id,0):prev.Get(a.id,1)).ToArray();
-   if(was.All(n=>n>0))portfolioLabel.Text="Est. "+total.ToString("N0")+"   •   "+Evaluation.Signed(total-was.Sum())+" vs prior prices   •   "+owned.Count+" held";
+   var was=Holdings.Select(a=>prev.Get(a.id,0)>0?prev.Get(a.id,0):prev.Get(a.id,1)).ToArray();
+   if(was.All(n=>n>0))portfolioLabel.Text="Est. "+Num(total)+"   ("+Evaluation.Signed(total-was.Sum())+")   /   RAP "+Num(Holdings.Sum(a=>Math.Max(0,a.rap)));
   }
   goalLabel.Text=goalId!=null&&db.TryGetValue(goalId,out target)?Math.Min(100,100.0*total/target.Price).ToString("0.#")+"%   •   "+Math.Max(0,target.Price-total).ToString("N0")+" to go   •   "+target.name:"Select an item and click Set as goal.";
   star.Enabled=goalButton.Enabled=inspect.Enabled=change.Enabled=x!=null;
-  selectionLabel.Text=x==null?"Select a limited":x.name;
+  selectionLabel.Text=x==null?"Select a limited":x.name+HoldLabel(x.id);
   scoreLabel.Text=whatText.Text="";itemPlot.Set(new Reading[0]);
   star.Text="Watch";goalButton.Text="Set as goal";
   if(x==null)return;
@@ -197,7 +198,7 @@ partial class TradeLens {
  }
  void Scenario(){
   var x=Picked;if(x==null)return;
-  long total=owned.Sum(a=>a.Price),copies=owned.Count(a=>a.id==x.id);
+  long total=Holdings.Sum(a=>a.Price),copies=Holdings.Count(a=>a.id==x.id);
   long next=(long)Math.Round(x.Price*(1+change.Value/100m),MidpointRounding.AwayFromZero);
   long diff=(next-x.Price)*copies;
   whatText.Text="Estimated price   "+x.Price.ToString("N0")+" → "+next.ToString("N0")+"    ("+Evaluation.Signed(next-x.Price)+")\n"+copies+(copies==1?" copy   •   ":" copies   •   ")+(total==0?0:100.0*x.Price*copies/total).ToString("0.0")+"% of Planner inventory\nNew inventory estimate   "+(total+diff).ToString("N0")+"    ("+Evaluation.Signed(diff)+")";

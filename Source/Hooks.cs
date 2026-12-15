@@ -100,7 +100,7 @@ partial class TradeLens {
   Controls.Add(hooks);hooks.SendToBack();
   Act(hooks,"Alert settings",899,15,209,36,()=>OpenTools(6));
   Caption(hooks,"Discord webhooks",22,12,700,44,19,ink,true);
-  Caption(hooks,"Checks run every 3 minutes. Closing the window keeps monitoring active in the Windows system tray.",22,53,1086,39,11,muted);
+  Caption(hooks,"Checks run every 3 minutes. Monitoring continues in the tray and resumes on next launch until you stop it.",22,53,1086,39,11,muted);
   var settings=Place(hooks,new Panel{BackColor=panel},22,106,525,470);
   Caption(settings,"Roblox user ID",20,13,470,29,11,ink,true);
   watchId=Place(settings,new TextBox{MaxLength=19,BackColor=tile,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Segoe UI",12)},20,49,485,32);
@@ -154,7 +154,8 @@ partial class TradeLens {
   }catch{if(!IsDisposed)LogWatch("Webhook test failed. Check your connection and try again.");}
   finally{if(!IsDisposed){testWebhook.Enabled=true;testWebhook.Text="Test webhook";}}
  }
- void ToggleWatch(){
+ void ToggleWatch(){ChangeWatch(true);}
+ void ChangeWatch(bool pollNow){
   if(watch!=null){watch=null;tray.Visible=false;watchTimer.Stop();outbox.Clear();watchStatus.Text="Stopped";watchButton.Text="Start monitoring";}
   else{
    long id;
@@ -162,10 +163,11 @@ partial class TradeLens {
    if(!WatchState.Valid(hookUrl.Text.Trim())){watchStatus.Text="Enter a Discord webhook URL for a text channel.";return;}
    if(new[]{extra.exitUrl,extra.reportUrl}.Any(u=>u!=""&&!WatchState.Valid(u))){watchStatus.Text="Check the optional URLs in Alert settings.";return;}
    if(!extra.daily&&!extra.celebrate&&extra.levels.Count==0&&!rises.Checked&&!falls.Checked&&!departures.Checked){watchStatus.Text="Choose at least one alert.";return;}
-   watch=new WatchState();watchLog.Clear();watchButton.Text="Stop monitoring";watchTimer.Start();PollWatch();
+   watch=new WatchState();watchLog.Clear();watchButton.Text="Stop monitoring";watchTimer.Start();if(pollNow)PollWatch();
   }
   watchId.ReadOnly=hookUrl.ReadOnly=watch!=null;
   notifyStars.Enabled=rises.Enabled=falls.Enabled=departures.Enabled=watch==null;
+  inputs.resumeWatch=watch!=null;SaveInputs();
  }
  void LogWatch(string message){
   if(watchLog.TextLength>20000)watchLog.Clear();

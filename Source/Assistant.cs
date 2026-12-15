@@ -110,7 +110,7 @@ partial class TradeLens {
    h.estimate=Caption(card,"",15,267,490,36,13,mint,true);
    h.totals=Caption(card,"",15,304,493,29,10,muted);
   }
-  Act(assistant,"⇄",545,138,40,40,Swap);
+  swapSides=Act(assistant,"⇄",545,138,40,40,Swap);
   SetupScan();SetupPersonal();
   var box=Place(assistant,new Panel{BackColor=panel},465,364,643,281);box.Anchor=wide|AnchorStyles.Bottom;
   verdict=Caption(box,"",14,7,180,39,15,ink,true);
@@ -138,8 +138,8 @@ partial class TradeLens {
    var it=(Item)pickerList.Items[e.Index];var r=e.Bounds;
    using(var brush=new SolidBrush((e.State&DrawItemState.Selected)!=0?themes[3][9]:themes[3][10]))e.Graphics.FillRectangle(brush,r);
    e.Graphics.DrawImage(sample?Thumbs.Sample(it.id):Thumbs.Get(it.id),4,r.Y+3,40,40);
-   TextRenderer.DrawText(e.Graphics,it.name,Font,new Rectangle(52,r.Y,285,46),themes[3][3],TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
-   TextRenderer.DrawText(e.Graphics,it.Price.ToString("N0")+(it.value<=0?" RAP":""),Font,new Rectangle(337,r.Y,127,46),themes[3][5],TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+   TextRenderer.DrawText(e.Graphics,it.name,Font,new Rectangle(52,r.Y,r.Width-195,46),themes[3][3],TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+   TextRenderer.DrawText(e.Graphics,it.Price.ToString("N0")+(it.value<=0?" RAP":""),Font,new Rectangle(r.Width-139,r.Y,127,46),themes[3][5],TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
   };
   filter.TextChanged+=(s,e)=>FindSlots();
   pickerList.MouseClick+=(s,e)=>{int i=pickerList.IndexFromPoint(e.Location);if(i>=0)SetSlot(side,slot,(Item)pickerList.Items[i]);};
@@ -158,7 +158,7 @@ partial class TradeLens {
   assistTab.BackColor=mint;assistTab.ForeColor=bg;HeaderColors(activeTab);RefreshPersonal();EvaluateTrade();
  }
  void OpenPicker(int k,int i){
-  side=k;slot=i;picker.Left=22+568*k;filter.SelectAll();picker.Show();picker.BringToFront();FindSlots();filter.Focus();
+  side=k;slot=i;FitPicker();filter.SelectAll();picker.Show();picker.BringToFront();FindSlots();filter.Focus();
  }
  void FindSlots(){
   string q=filter.Text.Trim().ToLowerInvariant();pickerList.BeginUpdate();pickerList.Items.Clear();
@@ -167,6 +167,7 @@ partial class TradeLens {
  }
  void SetSlot(int k,int i,Item item){halves[k].items[i]=item;picker.Hide();DrawTrade();}
  void UseChecked(){
+  if(CheckedHold()){MessageBox.Show("Held copies are for Planner previews. Uncheck them before importing an outgoing offer.");return;}
   var list=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>(Item)r.Tag).ToArray();
   if(list.Length==0||list.Length>4){MessageBox.Show("Check one to four items on the Planner tab first.");return;}
   halves[0].items=new Item[4];list.CopyTo(halves[0].items,0);picker.Hide();DrawTrade();

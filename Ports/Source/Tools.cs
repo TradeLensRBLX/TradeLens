@@ -64,7 +64,7 @@ partial class TradeLens {
   toolNav=new Button[sections.Length];
   for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,61+47*i,176,40,()=>SelectTool(k));}
   source=Caption(toolsPage,"",22,449,175,78,9,muted);
-  Caption(toolsPage,"TradeLens   /   v12.1.0",22,532,175,38,10,muted,true);
+  Caption(toolsPage,"TradeLens   /   v12.1.4",22,532,175,38,10,muted,true);
   desk=Place(toolsPage,new Panel{BackColor=panel},212,61,896,527);desk.Anchor=wide;
   toolInfo=Caption(toolsPage,"",212,5,475,45,15,ink,true);
   toolQuery=Place(toolsPage,new TextBox{BackColor=tile,ForeColor=ink,Font=new Font("Segoe UI",11),BorderStyle=BorderStyle.FixedSingle},693,14,415,32);
@@ -106,7 +106,7 @@ partial class TradeLens {
    case 0:Finder();break;case 1:Sales();break;case 2:Comparison();break;case 3:Heatmap();break;
    case 4:Portfolio();break;case 5:Practice();break;case 6:AlertSettings();break;case 7:AppSettings();break;
   }
-  StyleTools();
+  RememberLayout(desk);FitGrid(desk,896,527);StyleTools();
  }
  void StyleTools(){
   if(toolsPage==null)return;var p=themes[7];PaintTree(toolsPage,p);

@@ -73,7 +73,7 @@ class Tests{
  bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
  call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
  w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
- w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
+ w.CheckScale(Check);w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
  var mode=(ComboBox)field(w,"size");
  bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
  foreach(int n in new[]{3,4,4}){
@@ -177,7 +177,7 @@ class Tests{
  var serial=(int)field(w,"lookupSerial");
  int beforePersonal=bag.Rows.Count;
  w.ReadPersonal("123",serial,(url,body)=>Task.FromResult(@"{""data"":[{""assetId"":22},{""assetId"":22},{""assetId"":23,""isOnHold"":true}]}")).Wait();
- Check(inventoryList.Items.Count==1&&bag.Rows.Count==beforePersonal&&((System.Collections.Generic.Dictionary<string,int>)field(w,"available"))["22"]==2,"independent inventory, copies and holds");
+ Check(inventoryList.Items.Count==2&&((System.Collections.Generic.Dictionary<string,int>)field(w,"available"))["23"]==0&&bag.Rows.Count==beforePersonal&&((System.Collections.Generic.Dictionary<string,int>)field(w,"available"))["22"]==2,"independent inventory, copies and holds");
 
  w.GetType().GetMethod("OpenPicker",flags).Invoke(w,new object[]{0,1});
  ((TextBox)field(w,"filter")).Text="cap";
@@ -254,6 +254,7 @@ class Tests{
  ((Button)field(w,"plannerTab")).PerformClick();Application.DoEvents();
  using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("themedplanner.png");}
  string dummyUrl="https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv";
+ TradeLens.CheckSync(Check,Path.Combine(testFolder,"sync"));
  using(var saveForm=new TradeLens(testFolder)){
   ((TextBox)field(saveForm,"user")).Text="PlannerOne";
   ((TextBox)field(saveForm,"discordAccount")).Text="DiscordTwo";
@@ -279,6 +280,7 @@ class Tests{
  var draft=((Array)field(fresh,"halves")).GetValue(0);
  Check(((Item[])draft.GetType().GetField("items").GetValue(draft))[1].id=="22","draft restored");
  fresh.CheckTestOffer(Check);
+ fresh.CheckRestart(Check,testFolder);
  ((TextBox)field(fresh,"hookUrl")).Clear();call(fresh,"SaveInputs");
  using(var cleared=new TradeLens(testFolder))Check(((TextBox)field(cleared,"hookUrl")).Text=="","forget webhook");
  fresh.GetType().GetField("folder",flags).SetValue(fresh,testFolder);call(fresh,"LoadTheme");
@@ -536,3 +538,77 @@ partial class TradeLens {
  }
 }
 
+
+partial class TradeLens {
+ internal void CheckRestart(Action<bool,string> check,string path){
+  ResumeWatch(false,false);check(watch==null,"saved URL alone stays stopped");
+  ChangeWatch(false);check(watch!=null&&watchTimer.Enabled,"monitor enabled and persisted");
+  using(var next=new TradeLens(path)){
+   next.ResumeWatch(false,false);var first=next.watch;
+   next.ResumeWatch(false,false);check(first!=null&&first==next.watch&&next.watchTimer.Enabled&&next.hookUrl.ReadOnly,"restart restores a single active monitor");
+   next.ChangeWatch(false);check(next.watch==null&&!next.watchTimer.Enabled,"explicit stop persists");
+  }
+  using(var again=new TradeLens(path)){again.ResumeWatch(false,false);check(again.watch==null&&!again.watchTimer.Enabled,"restart respects explicit stop");}
+  ChangeWatch(false);
+ }
+}
+
+partial class TradeLens {
+ internal void CheckScale(Action<bool,string> check){
+  var original=ClientSize;
+  OpenAssistant();SetSlot(0,0,db["0"]);SetSlot(1,0,db["1"]);OpenPicker(1,1);
+  foreach(var sz in new[]{new Size(2048,1230),new Size(2560,1550),new Size(1706,1010),new Size(1130,670),new Size(1450,830),new Size(2048,1230)}){
+   PreviewLayout(sz.Width,sz.Height);var a=halves[0].title.Parent;var b=halves[1].title.Parent;
+   check(swapSides.Left>a.Right&&swapSides.Right<b.Left&&a.Width==b.Width&&b.Right==assistant.Width-22&&a.Left==22&&a.Right+50<=b.Left&&b.Bounds.Contains(picker.Bounds)&&pickerList.Bottom<picker.Height&&reasons.Parent.Right==b.Right&&personalItems.Parent.Bottom==reasons.Parent.Bottom&&reasons.Bottom<premium.Top&&personalItems.Bottom<personalItems.Parent.Height,"assistant and picker "+sz.Width);
+   check(bag.Right<give.Left&&targets.Bottom<size.Top&&results.Right<ownerTable.Left&&ownerTable.Right<=catalog.Width&&profile.Right==planner.Width-22,"trading lists "+sz.Width);
+   check(card12.Width>=704&&choices.Width>=348&&watchLog.Width>=504,"reports builder and alerts "+sz.Width);
+   if(sz.Width==2048){using(var bmp=new Bitmap(assistant.Width,assistant.Height)){assistant.DrawToBitmap(bmp,assistant.ClientRectangle);picker.DrawToBitmap(bmp,picker.Bounds);bmp.Save("assistant-wide.png");}}
+  }
+  OpenPicker(0,1);check(halves[0].title.Parent.Bounds.Contains(picker.Bounds),"left picker aligned");
+  picker.Hide();ClearTrade();ClientSize=original;ArrangeRail();Switch(false);
+ }
+}
+
+partial class TradeLens {
+ internal static void CheckSync(Action<bool,string> check,string path){
+  var prices=new System.Collections.Generic.Dictionary<string,Item>();
+  foreach(var id in new[]{"22","33","44"})prices[id]=new Item{id=id,name="Item "+id,key="item "+id,value=1000,rap=900};
+  var before=new Api{uid=0,ids={"22","22"},all={"22","22"}};
+  var trade=new Api{uid=0,ids={"22"},all={"22","33"},held=1};
+  using(var f=new TradeLens(path)){
+   f.real=prices;f.ResetItems();f.ApplyInventory("Test",before,true);
+   f.AddPlannerCopy(prices["44"]);f.AddPlannerCopy(prices["44"]);f.AddPlannerCopy(prices["33"]);
+   f.bag.Rows[0].Cells[0].Value=true;
+   f.ApplyInventory("Test",trade,false);
+   check(f.Holdings.Count==4&&f.Holdings.Sum(x=>x.Price)==4000&&f.Holdings.Sum(x=>x.rap)==3600&&f.count.Text.Contains(TradeLens.Num(4000)),"held value and RAP in Planner");
+   check(f.available["33"]==0&&!f.Unlocked().Any(x=>x.id=="33"),"held item visible but unavailable in Assistant and offers");
+   f.Insights(4);var row=f.article.Controls.OfType<DataGridView>().Single().Rows[0];
+   check(row.Cells[2].Value.ToString()=="2/2"&&row.Cells[3].Value.ToString()=="1"&&row.Cells[4].Value.ToString()==Num(2000)&&row.Cells[5].Value.ToString()==Num(1800),"Accounts includes held copies and excludes manual copies");
+   check(f.owned.Count==3&&f.liveRows==1&&f.bag.Rows.Count==4&&!f.bag.Rows[3].Cells[0].ReadOnly,"trade removes one copy and shows selectable hold");
+   check(true.Equals(f.bag.Rows[0].Cells[0].Value)&&f.Copies.added.SequenceEqual(new[]{"44","44"}),"keep checks and consume exactly the received manual copy");
+  }
+  using(var f=new TradeLens(path)){
+   f.real=prices;f.ResetItems();check(f.owned.Count==3&&f.Copies.added.Count==2,"restart restores Market additions");
+   check(f.Holdings.Count==4&&f.extra.players.First().held.Single()=="33","saved holds restored");
+   f.extra.players.First().held=null;check(f.AccountHolds(f.extra.players.First()).Single()=="33","legacy account hold recovery");
+   f.ApplyInventory("Test",new Api{uid=0,ids={"22"},all={"22","22","33"}},false);
+   check(f.available["22"]==1&&f.Holdings.Count==5&&f.Unlocked().Count(x=>x.id=="22")==1,"same item held and available");
+   f.ClearChecks();f.bag.Rows[3].Cells[0].Value=true;f.RebuildInventory(true);
+   check(f.CheckedHold()&&!true.Equals(f.bag.Rows[0].Cells[0].Value)&&f.give.Rows.Count==1,"held copy stays selected over available duplicate");
+   f.bag.Rows[0].Cells[0].Value=true;f.size.SelectedIndex=1;f.Plan();check(f.give.Rows.Count==2&&f.detail.Text.Contains("Preview only")&&f.action.Text.Contains("Downgrade"),"mixed held downgrade preview");f.ClearChecks();
+   f.ApplyInventory("Test",trade,true);check(f.owned.Count==3,"load inventory retains manual duplicates");
+   f.ApplyInventory("Test",new Api{uid=0,ids={"33","44"},all={"33","44"}},false);
+   check(f.owned.Count==3&&f.liveRows==2&&f.Copies.added.Count==1&&f.bag.Rows.Count==3,"release hold and reconcile one duplicate");
+   f.ApplyInventory("Test",new Api{uid=0},false);check(f.owned.Count==1&&f.liveRows==0,"empty public inventory clears stale trades only");
+   f.SelectAccount("Other",42);f.RebuildInventory(false);check(f.owned.Count==0,"manual copies stay account specific");
+   f.SelectAccount("Test",0);f.RebuildInventory(false);check(f.owned.Count==1,"return to saved additions");
+   f.ApplyInventory("Test",new Api{uid=0,all={"44"}},false);
+   check(f.Holdings.Count==1&&f.owned.Count==0&&f.give.Rows.Count==0&&f.count.Text.Contains(Num(900)),"held only account shows RAP with no offers");
+   f.bag.Rows[0].Cells[0].Value=true;f.Plan();check(f.give.Rows.Count==1&&f.detail.Text.Contains("Preview only")&&!f.Unlocked().Any(),"held only manual preview without automatic eligibility");
+   f.ApplyInventory("Test",new Api{uid=0,all={"44"},ids={"44"}},false);
+   check(!f.CheckedHold()&&true.Equals(f.bag.Rows[0].Cells[0].Value)&&!f.detail.Text.Contains("Preview only"),"released copy keeps check without warning");
+   check(f.Holdings.Count==1&&f.owned.Count==1&&f.available["44"]==1,"release hold without duplicate valuation");
+   f.ClearPlanner();check(f.owned.Count==0&&f.currentUid<0,"clear stops sync");
+  }
+ }
+}

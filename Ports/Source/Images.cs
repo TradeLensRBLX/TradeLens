@@ -113,8 +113,8 @@ partial class TradeLens {
  void ClearSearch(){search.Clear();FilterResults();}
  void AddItem(){
   if(busy||chosen==null||chosen.Price<=0)return;
-  owned.Add(chosen);AddRow(bag,chosen);Save();Plan();
-  searchStatus.Text="Added "+chosen.name+" to your planner.   "+owned.Count+" items in inventory.";
+  AddPlannerCopy(chosen);
+  searchStatus.Text="Added "+chosen.name+" to your planner.   "+Holdings.Count+" items in inventory.";
  }
  async void UpdateImages(){
   if(sample||loading||IsDisposed||!Visible)return;

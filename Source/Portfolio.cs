@@ -67,14 +67,14 @@ partial class TradeLens {
   toolFoot.Text="Brighter tiles show larger moves. Select a tile to open its Market chart.";
  }
  void Portfolio(){
-  long total=owned.Sum(x=>x.Price);
+  long total=Holdings.Sum(x=>x.Price);
   var readings=Reading.Merge(Reading.Load(HistoryPath(currentUid))).Where(r=>r.value>0).ToArray();
-  Note("Planner estimate   "+Num(total)+"    /    "+owned.Count+" copies",16,5,865,40,true);
+  Note("Planner estimate   "+Num(total)+"    /    "+Holdings.Count+" copies",16,5,865,40,true);
   var grid=Sheet(111,212,"Item","Copies","Weight","Estimate","Score","Review");
-  foreach(var g in owned.GroupBy(x=>x.id).OrderByDescending(z=>z.Sum(x=>x.Price))){
+  foreach(var g in Holdings.GroupBy(x=>x.id).OrderByDescending(z=>z.Sum(x=>x.Price))){
    var x=g.First();long amount=g.Sum(a=>a.Price);double weight=amount*100.0/total;
-   string advice=x.projected?"Check projection":x.hyped?"Review hype":x.t==1||x.t==0?"Review trend":weight>=40?"Diversify":g.Count()>=2?"Consolidate":Score(x)>=75?"Hold candidate":"Compare demand";
-   grid.Rows[grid.Rows.Add(x.name,g.Count(),weight.ToString("0.0")+"%",Num(amount),Score(x),advice)].Tag=x;
+   string advice=!owned.Any(i=>i.id==x.id)?"On hold":x.projected?"Check projection":x.hyped?"Review hype":x.t==1||x.t==0?"Review trend":weight>=40?"Diversify":g.Count()>=2?"Consolidate":Score(x)>=75?"Hold candidate":"Compare demand";
+   grid.Rows[grid.Rows.Add(x.name+HoldLabel(x.id),g.Count(),weight.ToString("0.0")+"%",Num(amount),Score(x),advice)].Tag=x;
   }
   var values=new List<string>();foreach(int days in new[]{1,7,30,0}){
    var last=readings.LastOrDefault();var before=days==0?readings.FirstOrDefault():readings.LastOrDefault(r=>r.time<=last.time-86400L*days);
@@ -122,7 +122,7 @@ partial class TradeLens {
   };
   Do("Add one copy",16,48,167,()=>{Backup12();extra.practice=extra.practice.Concat(new[]{focusItem.id}).ToArray();update();});
   Do("Remove one",196,48,154,()=>{if(table.CurrentRow!=null){Backup12();var a=extra.practice.ToList();a.Remove(((Item)table.CurrentRow.Tag).id);extra.practice=a.ToArray();update();}});
-  Do("Copy Planner",365,48,173,()=>{if(extra.practice.Length==0||MessageBox.Show("Replace your practice items with a copy of Planner?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){Backup12();extra.practice=owned.Select(x=>x.id).ToArray();update();}});
+  Do("Copy Planner",365,48,173,()=>{if(extra.practice.Length==0||MessageBox.Show("Replace your practice items with a copy of Planner?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){Backup12();extra.practice=Holdings.Select(x=>x.id).ToArray();update();}});
   Do("Reset practice",552,48,168,()=>{if(MessageBox.Show("Clear practice items?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){Backup12();extra.practice=new string[0];update();}});
   Do("Undo",734,48,141,()=>{note.Text=Undo12()?"Previous simulation restored.":"No changes to undo.";update();});
   Do("Build a trade",16,414,167,OpenAssistant);

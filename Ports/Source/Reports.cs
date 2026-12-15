@@ -54,9 +54,9 @@ partial class TradeLens {
    if(fees>0)notes.Add("Estimated incoming Robux fees   "+Num(fees)+". Compare the net amount in your next counter.");
    if(losses>0)notes.Add("Review your largest shortfall of "+Num(rows.Max(o=>o.cost-o.received))+" in Compare. Check whether demand justified that premium.");
   }
-  if(owned.Count>0){
-   var group=owned.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).First();
-   double pct=100d*group.Sum(x=>x.Price)/owned.Sum(x=>x.Price);
+  if(Holdings.Count>0){
+   var group=Holdings.GroupBy(x=>x.id).OrderByDescending(g=>g.Sum(x=>x.Price)).First();
+   double pct=100d*group.Sum(x=>x.Price)/Holdings.Sum(x=>x.Price);
    if(pct>40)notes.Add(group.First().name+" accounts for "+pct.ToString("0.#")+"% of your Planner. Use Market to model a drop.");
   }
   return String.Join("\r\n\r\n",notes);
@@ -69,7 +69,7 @@ partial class TradeLens {
   reportNote.Text=wrap?"Based on your local journal across all accounts, grouped by save date. Saved estimates exclude USD.":"This card shows your current Planner list, including manual edits. The period selector applies to the coach and Wrapped.";
   DrawReport(rows,wrap);
   if(!wrap&&!sample){
-   var ids=owned.OrderByDescending(x=>x.Price).Select(x=>x.id).Distinct().Take(6).Where(Thumbs.Needs).ToArray();
+   var ids=Holdings.OrderByDescending(x=>x.Price).Select(x=>x.id).Distinct().Take(6).Where(Thumbs.Needs).ToArray();
    if(ids.Length>0)await Thumbs.Batch(ids);
    if(!IsDisposed&&serial==cardVersion&&reports12.Visible)DrawReport(rows,wrap);
   }
@@ -91,7 +91,7 @@ partial class TradeLens {
    if(player!=""&&profile.ReportAvatar!=null&&profile.ReportAvatar!=Thumbs.blank)g.DrawImage(profile.ReportAvatar,1310,122,186,186);
    string[] labels=wrap?new[]{"COMPLETED","NET DIFFERENCE","ABOVE COST"}:new[]{"EST. VALUE","ITEM RAP","COPIES"};
    long delta=rows.Sum(o=>o.received-o.cost);
-   string[] values=wrap?new[]{Num(rows.Count),Evaluation.Signed(delta),Num(rows.Count(o=>o.received>o.cost))}:new[]{Num(owned.Sum(x=>x.Price)),Num(owned.Sum(x=>Math.Max(0,x.rap)))+(owned.Any(x=>x.rap<=0)?"*":""),Num(owned.Count)};
+   string[] values=wrap?new[]{Num(rows.Count),Evaluation.Signed(delta),Num(rows.Count(o=>o.received>o.cost))}:new[]{Num(Holdings.Sum(x=>x.Price)),Num(Holdings.Sum(x=>Math.Max(0,x.rap)))+(Holdings.Any(x=>x.rap<=0)?"*":""),Num(Holdings.Count)};
    for(int i=0;i<3;i++){int x=72+i*418;write(labels[i],x,265,397,27,sub);write(values[i],x,305,403,48,wrap&&i==1?(delta<0?Color.Salmon:good):blue);}
    if(wrap){
     var sorted=rows.OrderByDescending(o=>o.received-o.cost).ToList();
@@ -101,7 +101,7 @@ partial class TradeLens {
     var metrics=new[]{rows.Count>0?Evaluation.Signed(sorted.First().received-sorted.First().cost):"—",rows.Count>0?Evaluation.Signed(sorted.Last().received-sorted.Last().cost):"—",frequent==null?"—":(db.ContainsKey(frequent.Key)?db[frequent.Key].name:"ID "+frequent.Key),Num(longest)+" trades"};
     for(int i=0;i<4;i++){int x=72+i%2*735,y=423+i/2*177;tile12(x,y,714,155);write(names[i],x+27,y+22,641,28,sub);write(metrics[i],x+27,y+66,650,40,white);}
    }else{
-    int i=0;foreach(var group in owned.GroupBy(t=>t.id).OrderByDescending(a=>a.First().Price).Take(6)){
+    int i=0;foreach(var group in Holdings.GroupBy(t=>t.id).OrderByDescending(a=>a.First().Price).Take(6)){
      int x=72+i%3*491,y=423+i/3*177;i++;
      var item=group.First();tile12(x,y,467,155);
      var image=sample?Thumbs.Sample(item.id):Thumbs.Get(item.id);if(image!=Thumbs.blank)g.DrawImage(image,x+13,y+18,119,119);

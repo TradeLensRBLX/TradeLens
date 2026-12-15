@@ -32,6 +32,7 @@ partial class TradeLens {
    b.Paint+=(s,e)=>{if(b.Padding.Left>0)using(var f=new Font("Segoe MDL2 Assets",11))TextRenderer.DrawText(e.Graphics,(string)b.Tag,f,new Rectangle(6,0,26,b.Height),b.ForeColor,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);};
   }
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.K){e.SuppressKeyPress=true;if(globalFind.Visible){globalFind.Focus();globalFind.SelectAll();}else{Switch(true);search.Focus();search.SelectAll();}}};
+  PreparePages();
   Resize+=(s,e)=>ArrangeRail();
   var screen=Screen.PrimaryScreen.WorkingArea;
   if(screen.Width>=1320)ClientSize=new Size(Math.Min(1450,screen.Width-20),Math.Max(670,Math.Min(840,screen.Height-44)));
@@ -45,6 +46,7 @@ partial class TradeLens {
    bool side=offset>0;
    foreach(var page in new[]{home,insight,planner,catalog,assistant,marketPage,toolsPage,hooks,discordView,themePage,studio,reports12})
     page.SetBounds(offset,60,w-offset,h-60);
+   FitPages();
    accountPic.Visible=accountTitle.Visible=title12.Visible=globalFind.Visible=shortcuts.Visible=side;
    accountPic.SetBounds(10,h-54,42,42);accountTitle.SetBounds(58,h-55,offset>0?offset-63:110,44);
    title12.SetBounds(offset+14,4,w-offset-611,50);
@@ -74,7 +76,7 @@ partial class TradeLens {
   var p=themes[0];foreach(var g in groups)g.ForeColor=p[4];
   title12.ForeColor=accountTitle.ForeColor=globalFind.ForeColor=p[3];globalFind.BackColor=p[10];
   title12.Text=activeTab=="Home"?(currentUser==""?"Your dashboard":"Welcome back, "+currentUser):"TradeLens   /   "+activeTab;
-  accountTitle.Text=currentUser==""?"Accounts\nAdd a player":currentUser+"\n"+Num(owned.Sum(x=>x.Price))+" est.";
+  accountTitle.Text=currentUser==""?"Accounts\nAdd a player":currentUser+"\n"+Num(Holdings.Sum(x=>x.Price))+" est.";
   accountPic.Image=profile==null?null:profile.ReportAvatar;
   bell.Text="Alerts"+(extra.unread>0?" ("+extra.unread+")":"");
   var selected=activeTab;

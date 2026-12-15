@@ -12,10 +12,16 @@ using Dict=System.Collections.Generic.Dictionary<string,object>;
 partial class TradeLens {
  const string Repo="https://github.com/TradeLensRBLX/TradeLens/releases/latest";
  const string LoginPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
- string updateText="Current version 12.1.0";Image wallpaper;
+ string updateText="Current version 12.1.4";Image wallpaper;
  bool checkingRelease;
  void RememberAccount(string name){
   if(name!="")extra.accounts=new[]{name}.Concat(extra.accounts).Distinct(StringComparer.OrdinalIgnoreCase).Take(25).ToArray();
+ }
+ void ResumeWatch(bool loginStart,bool pollNow){
+  if(watch!=null||sample||(!loginStart&&!inputs.resumeWatch))return;
+  ChangeWatch(pollNow);
+  if(watch==null){LogWatch("Resume skipped. "+watchStatus.Text);Alert12("Webhook monitoring could not resume. Check Webhooks.");}
+  else if(loginStart)BeginInvoke(new Action(Close));
  }
  void StartExtras(){
   if(extra.wallpaper!="")ApplyWall();
@@ -23,9 +29,7 @@ partial class TradeLens {
   Shown+=(s,e)=>{
    if(sample||busy)return;
    if(extra.autoCheck)CheckRelease(null);
-   if(extra.autoMonitor&&LoginEnabled()&&Environment.GetCommandLineArgs().Contains("--monitor")){
-    ToggleWatch();if(watch!=null)BeginInvoke(new Action(Close));
-   }
+   ResumeWatch(extra.autoMonitor&&LoginEnabled()&&Environment.GetCommandLineArgs().Contains("--monitor"),true);
   };
  }
  bool LoginEnabled(){
@@ -50,7 +54,7 @@ partial class TradeLens {
    var latest=ReleaseVersion(await Api.Request("https://api.github.com/repos/TradeLensRBLX/TradeLens/releases/latest",null));
    if(IsDisposed)return;
    bool newer=latest>typeof(TradeLens).Assembly.GetName().Version;
-   updateText=newer?"Update available   v"+latest.ToString(3):"Running v12.1.0   •   No newer stable release";
+   updateText=newer?"Update available   v"+latest.ToString(3):"Running v12.1.4   •   No newer stable release";
    if(newer&&!background&&MessageBox.Show(this,"TradeLens "+latest.ToString(3)+" is available. Open GitHub to download it?","TradeLens update",MessageBoxButtons.YesNo)==DialogResult.Yes)Browse(Repo);
   }catch{updateText="Could not check releases. Open GitHub to check manually.";}
   finally{checkingRelease=false;if(label!=null&&!label.IsDisposed)label.Text=updateText;}

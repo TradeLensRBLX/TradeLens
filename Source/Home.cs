@@ -69,7 +69,7 @@ partial class TradeLens {
   movers=db.Values.Where(x=>Math.Abs(Movement(x)??0)>0).OrderByDescending(x=>Math.Abs(Movement(x).Value)).Take(4).ToArray();
   outgoing=give.Rows.Cast<DataGridViewRow>().Select(r=>r.Tag as Item).Where(x=>x!=null).ToArray();
   incoming=targets.Rows.Cast<DataGridViewRow>().Skip(1).TakeWhile(r=>r.Tag is Item).Select(r=>(Item)r.Tag).ToArray();
-  reviewHome.Text=incoming.Length>0?"Review trade":owned.Count==0?"Load inventory":"Open Planner";
+  reviewHome.Text=incoming.Length>0?"Review trade":Holdings.Count==0?"Load inventory":"Open Planner";
   Timeline();
  }
  void GoMarket(Item x){marketQuery.Clear();marketView.SelectedIndex=0;marketPick=x==null?null:x.id;OpenMarket();if(x!=null)marketRows.SelectedItem=x;}
@@ -89,11 +89,11 @@ partial class TradeLens {
    fill(x,y,s,s,2);var img=sample?Thumbs.Sample(item.id):Thumbs.Get(item.id);
    g.DrawImage(img,x+2,y+2,s-4,s-4);link(new Rectangle(x,y,s,s),()=>GoMarket(item));
   };
-  long total=owned.Sum(x=>x.Price),rapTotal=owned.Sum(x=>Math.Max(0,x.rap));
+  long total=Holdings.Sum(x=>x.Price),rapTotal=Holdings.Sum(x=>Math.Max(0,x.rap));
   Item dream;db.TryGetValue(goalId??"",out dream);long goal=dream!=null?dream.Price:Milestone(total);
   int pct=(int)Math.Min(100,100d*total/Math.Max(goal,1)),cw=(w-12)/4;
-  string[] labels={owned.Any(x=>x.value<=0)?"EST. VALUE":"TOTAL VALUE","TOTAL RAP","COLLECTIBLES",dream==null?"NEXT MILESTONE":dream.name};
-  string[] nums={Num(total),Num(rapTotal)+(owned.Any(x=>x.rap<0)?"*":""),Num(owned.Count),Num(goal)};
+  string[] labels={Holdings.Any(x=>x.value<=0)?"EST. VALUE":"TOTAL VALUE","TOTAL RAP","COLLECTIBLES",dream==null?"NEXT MILESTONE":dream.name};
+  string[] nums={Num(total),Num(rapTotal)+(Holdings.Any(x=>x.rap<0)?"*":""),Num(Holdings.Count),Num(goal)};
   for(int i=0;i<4;i++){
    int x=12+cw*i;fill(x,4,cw-10,100,1);
    using(var f=new Font("Segoe MDL2 Assets",21))TextRenderer.DrawText(g,new[]{"\uE81E","\uE9D2","\uE7B8","\uE7C1"}[i],f,new Point(x+12,31),p[5]);
@@ -103,10 +103,10 @@ partial class TradeLens {
    else if(i==2)text(Unlocked().Count()+" unlocked",x+60,73,cw-77,23,9,4);
    else{
     double? change12=null;
-    if(frames.Count>=2&&owned.Count>0){
+    if(frames.Count>=2&&Holdings.Count>0){
      var prev=frames[frames.Count-2];
-     var values=owned.Select(a=>i==0&&prev.Get(a.id,0)>0?prev.Get(a.id,0):prev.Get(a.id,1)).ToArray();
-     if(frames.Last().time==marketStamp&&values.All(v=>v>0)&&(i==0||owned.All(a=>a.rap>0)))change12=PriceChange(values.Sum(),i==0?total:rapTotal);
+     var values=Holdings.Select(a=>i==0&&prev.Get(a.id,0)>0?prev.Get(a.id,0):prev.Get(a.id,1)).ToArray();
+     if(frames.Last().time==marketStamp&&values.All(v=>v>0)&&(i==0||Holdings.All(a=>a.rap>0)))change12=PriceChange(values.Sum(),i==0?total:rapTotal);
     }
     text(change12.HasValue?Pct(change12)+" vs last snapshot":"Planner total",x+60,73,cw-75,23,9,change12.GetValueOrDefault()==0?4:change12<0?7:6);
    }
@@ -137,8 +137,8 @@ partial class TradeLens {
    text(incoming.Length==1?incoming[0].name:incoming.Length+" items  /  "+Num(net),x+12,h-139,w-x-256,35,13,3);
    text(Evaluation.Signed(net-cost)+"   "+Pct(PriceChange(cost,net)),x+12,h-101,w-x-256,28,12,net>=cost?6:7);
   }else{
-   text(owned.Count==0?"Start with your Roblox inventory":"No matching recommendation",27,h-139,w-284,35,14,3);
-   text(owned.Count==0?"Load a public username in Planner or add individual items from Item Search.":"Check your outgoing items and price gap in Planner.",28,h-103,w-280,28,10,4);
+   text(Holdings.Count==0?"Start with your Roblox inventory":"No matching recommendation",27,h-139,w-284,35,14,3);
+   text(Holdings.Count==0?"Load a public username in Planner or add individual items from Item Search.":"Check your outgoing items and price gap in Planner.",28,h-103,w-280,28,10,4);
   }
   text((sample?"Sample data":busy?"Updating...":db.Count==0?"Prices unavailable. Refresh or use Item Search.":info.Replace("\n"," "))+"    /    "+(currentUser==""?"Planner":currentUser)+"    /    Ctrl + K to search",12,h-44,w-301,35,9,4);
  }

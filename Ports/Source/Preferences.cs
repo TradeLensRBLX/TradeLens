@@ -12,7 +12,7 @@ using Dict=System.Collections.Generic.Dictionary<string,object>;
 partial class TradeLens {
  const string Repo="https://github.com/TradeLensRBLX/TradeLens/releases/latest";
 
- string updateText="Current version 12.1.0";Image wallpaper;
+ string updateText="Current version 12.1.4";Image wallpaper;
  bool checkingRelease;
  void RememberAccount(string name){
   if(name!="")extra.accounts=new[]{name}.Concat(extra.accounts).Distinct(StringComparer.OrdinalIgnoreCase).Take(25).ToArray();
@@ -38,7 +38,7 @@ partial class TradeLens {
    var latest=ReleaseVersion(await Api.Request("https://api.github.com/repos/TradeLensRBLX/TradeLens/releases/latest",null));
    if(IsDisposed)return;
    bool newer=latest>typeof(TradeLens).Assembly.GetName().Version;
-   updateText=newer?"Update available   v"+latest.ToString(3):"Running v12.1.0   •   No newer stable release";
+   updateText=newer?"Update available   v"+latest.ToString(3):"Running v12.1.4   •   No newer stable release";
    if(newer&&!background&&MessageBox.Show(this,"TradeLens "+latest.ToString(3)+" is available. Open GitHub to download it?","TradeLens update",MessageBoxButtons.YesNo)==DialogResult.Yes)Browse(Repo);
   }catch{updateText="Could not check releases. Open GitHub to check manually.";}
   finally{checkingRelease=false;if(label!=null&&!label.IsDisposed)label.Text=updateText;}
@@ -81,6 +81,6 @@ partial class TradeLens {
   Note("Overlay %",380,366,92);
   var shade=NumberBox(474,370,88,0,100,extra.shade);shade.ValueChanged+=(s,e)=>{extra.shade=(int)shade.Value;ApplyWall();};
   Note("Choose a local image under 20 MB. A higher overlay makes the image less visible.\nUpdates open the release page for your approval.",16,423,850,80);
-  toolFoot.Text="TradeLens 12.1.0   /   Cross-platform edition";
+  toolFoot.Text="TradeLens 12.1.4   /   Cross-platform edition";
  }
 }

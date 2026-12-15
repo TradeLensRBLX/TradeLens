@@ -153,7 +153,7 @@ partial class TradeLens {
   using(var brush=new SolidBrush((e.State&DrawItemState.Selected)!=0?p[9]:p[10]))e.Graphics.FillRectangle(brush,r);
   e.Graphics.DrawImage(sample?Thumbs.Sample(x.id):Thumbs.Get(x.id),4,r.Y+4,42,42);
   var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-  TextRenderer.DrawText(e.Graphics,x.name,Font,new Rectangle(52,r.Y+4,r.Width-54,21),p[3],flags);
+  TextRenderer.DrawText(e.Graphics,x.name+(scope12.SelectedIndex==2?HoldLabel(x.id):""),Font,new Rectangle(52,r.Y+4,r.Width-54,21),p[3],flags);
   string state=(Locked(x)?"   LOCKED":"")+(Blocked(x)?"   BLOCKED":"");
   TextRenderer.DrawText(e.Graphics,"Est. "+Num(x.Price)+"   •   "+x.Demand+state,Font,new Rectangle(52,r.Y+25,r.Width-54,22),p[state==""?5:8],flags);
  }
@@ -161,13 +161,13 @@ partial class TradeLens {
   if(choices==null)return;
   int i=scope12.SelectedIndex;
   IEnumerable<Item> list=db.Values;
-  if(i==1)list=partnerPool;else if(i==2)list=owned;else if(i==3)list=list.Where(Locked);else if(i==4)list=list.Where(Blocked);else if(i==5)list=list.Where(x=>stars.Contains(x.id));
+  if(i==1)list=partnerPool;else if(i==2)list=Holdings;else if(i==3)list=list.Where(Locked);else if(i==4)list=list.Where(Blocked);else if(i==5)list=list.Where(x=>stars.Contains(x.id));
   string id=choices.SelectedItem==null?null:((Item)choices.SelectedItem).id;
   var rows=Item.Find(list.GroupBy(x=>x.id).Select(g=>g.First()),query12.Text).ToArray();
   choices.BeginUpdate();choices.Items.Clear();choices.Items.AddRange(rows);
   if(rows.Length>0)choices.SelectedIndex=Math.Max(0,Array.FindIndex(rows,x=>x.id==id));choices.EndUpdate();
   studioList.Text=rows.Length+" results   /   Name, acronym or ID";
-  inventoryLine.Text=Unlocked().Count()+" available Planner copies    •    "+extra.locked.Length+" locked IDs    •    "+extra.banned.Length+" blocked targets"+(partnerId>0?"    •    Partner "+partnerName+" ("+partnerPool.Count+")":"");
+  inventoryLine.Text=(sample||heldItems.Count==0?"":heldItems.Count+" on hold / ")+Unlocked().Count()+" available Planner copies    •    "+extra.locked.Length+" locked IDs    •    "+extra.banned.Length+" blocked targets"+(partnerId>0?"    •    Partner "+partnerName+" ("+partnerPool.Count+")":"");
   UpdateRuleButtons();ResetSuggestions();
  }
  void UpdateRuleButtons(){
@@ -181,7 +181,7 @@ partial class TradeLens {
   if(outgoing)extra.locked=ids.ToArray();else extra.banned=ids.ToArray();
   foreach(DataGridViewRow row in bag.Rows)if(((Item)row.Tag).id==x.id){
    if(Locked(x))row.Cells[0].Value=false;
-   row.Cells[0].ReadOnly=Locked(x);row.Cells["Limited"].Value=(Locked(x)?"[Locked] ":"")+x.name;
+   row.Cells[0].ReadOnly=Locked(x);row.Cells["Limited"].Value=(HeldRow(row)?"[On hold] ":!sample&&row.Index>=liveRows?"[Manual] ":"")+(Locked(x)?"[Locked] ":"")+x.name;
   }
   Plan();List12();SaveInputs();studioStatus.Text="Rules saved for all copies of "+x.name+". Manual drafts remain editable.";
  }

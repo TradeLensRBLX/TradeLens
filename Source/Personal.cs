@@ -10,7 +10,8 @@ partial class TradeLens {
  Label personalInfo;
  ListBox personalItems;
  Button personalLoad;
- string[] personalIds;
+ string[] personalIds,personalHeld=new string[0];
+ readonly System.Collections.Generic.Dictionary<string,int> heldCounts=new System.Collections.Generic.Dictionary<string,int>();
  string personalSource="";
  int lookupSerial;
  Dictionary<string,int> available=new Dictionary<string,int>();
@@ -63,10 +64,10 @@ partial class TradeLens {
    using(var brush=new SolidBrush((e.State&DrawItemState.Selected)!=0?themes[3][9]:themes[3][10]))e.Graphics.FillRectangle(brush,r);
    e.Graphics.DrawImage(sample?Thumbs.Sample(x.id):Thumbs.Get(x.id),4,r.Y+3,37,37);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-   TextRenderer.DrawText(e.Graphics,x.name,quickFont,new Rectangle(48,r.Y+3,252,18),themes[3][3],flags);
-   TextRenderer.DrawText(e.Graphics,"Value "+Market.Number(x.value)+"    RAP "+Market.Number(x.rap),quickFont,new Rectangle(48,r.Y+21,260,19),themes[3][4],flags);
+   TextRenderer.DrawText(e.Graphics,x.name+(heldCounts[x.id]>0?" ["+heldCounts[x.id]+" on hold]":""),quickFont,new Rectangle(48,r.Y+3,r.Width-145,18),themes[3][3],flags);
+   TextRenderer.DrawText(e.Graphics,"Value "+Market.Number(x.value)+"    RAP "+Market.Number(x.rap),quickFont,new Rectangle(48,r.Y+21,r.Width-145,19),themes[3][4],flags);
    int free=available[x.id];
-   TextRenderer.DrawText(e.Graphics,free>0?"+ Add  ×"+free:"In offer",quickFont,new Rectangle(304,r.Y,78,43),themes[3][free>0?5:4],flags|TextFormatFlags.VerticalCenter);
+   TextRenderer.DrawText(e.Graphics,free>0?"+ Add  ×"+free:"In offer",quickFont,new Rectangle(r.Width-87,r.Y,84,43),themes[3][free>0?5:4],flags|TextFormatFlags.VerticalCenter);
   };
   personalItems.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)PickPersonal(personalItems.IndexFromPoint(e.Location));};
   personalItems.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;PickPersonal(personalItems.SelectedIndex);}};
@@ -74,7 +75,7 @@ partial class TradeLens {
  void PickPersonal(int i){
   if(i<0||i>=personalItems.Items.Count)return;
   var x=(Item)personalItems.Items[i];
-  if(available[x.id]<=0){personalInfo.Text="All available copies of this item are already in You Give.";return;}
+  if(available[x.id]<=0){personalInfo.Text=heldCounts[x.id]>0?"No free copies. Held copies cannot be traded.":"All available copies of this item are already in You Give.";return;}
   int pos=Array.IndexOf(halves[0].items,null);
   if(pos<0){personalInfo.Text="You Give is full. Right-click a slot to remove an item.";return;}
   SetSlot(0,pos,x);
@@ -92,18 +93,20 @@ partial class TradeLens {
   var api=new Api();long id;
   if(long.TryParse(raw,out id))await api.LoadId(id,request);else await api.Load(raw.TrimStart('@'),request);
   if(IsDisposed||lookupSerial!=version)return;
-  personalIds=api.ids.ToArray();personalSource=raw+"  •  "+api.held+" held";
+  personalIds=api.ids.ToArray();personalHeld=PlannerCopies.Minus(api.all,api.ids).ToArray();personalSource=raw+"  •  "+api.held+" held";
   personalFilter.Clear();RefreshPersonal();
  }
  void RefreshPersonal(){
   if(personalItems==null)return;
-  var items=personalIds==null?owned:personalIds.Where(db.ContainsKey).Select(id=>db[id]).ToList();
+  var items=personalIds==null?Holdings:personalIds.Concat(personalHeld).Where(db.ContainsKey).Select(id=>db[id]).ToList();
   var q=personalFilter.Text.Trim().ToLowerInvariant();
   var matches=Item.Matcher(q);
   int start=Math.Max(0,personalItems.TopIndex);
-  personalItems.BeginUpdate();personalItems.Items.Clear();available.Clear();
+  personalItems.BeginUpdate();personalItems.Items.Clear();available.Clear();heldCounts.Clear();
+  IEnumerable<string> holds=personalIds==null?(sample?Enumerable.Empty<string>():heldItems.Select(x=>x.id)):personalHeld;
+  foreach(var g in holds.GroupBy(id=>id))heldCounts[g.Key]=g.Count();
   foreach(var group in items.GroupBy(x=>x.id).OrderByDescending(g=>g.First().Price)){
-   Item x=group.First();available[x.id]=Math.Max(0,group.Count()-halves[0].Filled.Count(y=>y.id==x.id));
+   Item x=group.First();if(!heldCounts.ContainsKey(x.id))heldCounts[x.id]=0;available[x.id]=Math.Max(0,group.Count()-heldCounts[x.id]-halves[0].Filled.Count(y=>y.id==x.id));
    if(matches(x))personalItems.Items.Add(x);
   }
   if(personalItems.Items.Count>0)personalItems.TopIndex=Math.Min(start,personalItems.Items.Count-1);
