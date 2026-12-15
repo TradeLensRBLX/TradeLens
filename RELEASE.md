@@ -1,17 +1,15 @@
-# TradeLens v12.0.1
+# TradeLens v12.1.0 — Trade Scanner
 
-- Explore the new dashboard, portfolio history, top movers and recommended trades.
-- Build offers, analyze public inventories and generate counteroffers. Lock outgoing copies or block incoming targets.
-- Open Insights for TradeLens Score, daily briefings, goals, inventory optimization, overpay estimates and completed trade reviews.
-- Switch between saved accounts, simulate trades with undo, and export inventory showcases and Trader Wrapped reports.
-- Market now opens All items after using Watchlist. Your saved stars stay intact.
+Open **Trade Assistant → Scan screenshot**. Paste with Ctrl+V, drop an image, or open a file. Review both sides and the Robux amounts, then select **Analyze trade** to replace your draft. Cancel leaves your draft unchanged.
 
-## Downloads
+- Read visible item names and labeled Robux from side-by-side or stacked trades.
+- Correct suggestions, swap sides, and match cropped item pictures against loaded thumbnails.
+- Process screenshots locally. No screenshot is uploaded. Analyzing a trade resets USD fields and saves the new draft using your usual settings.
 
-- **Windows** — Use the standalone EXE or the Windows ZIP. Exit any older TradeLens instance from the system tray first.
-- **macOS beta** — The unsigned app launcher needs Wine with Wine Mono.
-- **Linux beta** — Use the Debian package or portable archive with Mono and X11 or XWayland.
+## Choose your download
 
-These are unsigned builds. The compatibility builds were tested on Windows only. Webhook URLs on Mac and Linux expire when you quit. Discord Rich Presence is experimental on Linux and unavailable on macOS. [Setup and limitations](https://github.com/TradeLensRBLX/TradeLens/blob/v12.0.1/Ports/README.md).
+- **Windows** — Open the EXE or extract the Windows ZIP. Exit any previous instance from the system tray first. Automatic recognition uses Windows OCR with an installed language. Use PNG or JPEG if WebP is unavailable.
+- **Linux beta** — Use the Debian package or portable archive with Mono. Install Tesseract with English data for automatic text recognition.
+- **macOS beta** — Requires Wine and Wine Mono. Supports manual review and thumbnail matching only.
 
-Prices and trade suggestions are estimates. TradeLens never submits trades.
+These builds are unsigned. The compatibility builds were tested on Windows only. [Mac and Linux setup](https://github.com/TradeLensRBLX/TradeLens/blob/v12.1.0/Ports/README.md). Confirm every item and amount before relying on a verdict. TradeLens never submits trades.

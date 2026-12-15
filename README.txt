@@ -1,3 +1,17 @@
+TradeLens 12.1.0 - Windows
+Exit the older version from the system tray first. Open TradeLens-v12.1.0.exe.
+Refresh prices and open Trade Assistant. Click Scan screenshot at the top of You give.
+Open an image, paste with Ctrl+V, or drag it onto Trade Assistant.
+Crop out chat and unrelated items. Include the two sides and visible names.
+If auto layout is incorrect, choose a layout before editing. The manual split is at the midpoint.
+Check every item, duplicate and Robux amount. Only clearly labeled amounts can be detected reliably.
+Click a slot and drag a tight box around a picture to compare it with already loaded thumbnails.
+Edit a name or asset ID and select the correct suggestion. Delete text to remove extra items.
+Analyze trade replaces your draft and clears USD. Cancel preserves the original draft.
+Windows OCR runs locally with an installed OCR language. Some WebP files need a Windows codec.
+No screenshot is uploaded. The resulting draft follows normal TradeLens local autosave.
+This unsigned build does not send trades.
+
 ## v12.0.1
 
 - Market opens All items and clears the previous search, even after using Watchlist. Saved stars are preserved.

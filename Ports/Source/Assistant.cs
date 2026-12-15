@@ -111,7 +111,7 @@ partial class TradeLens {
    h.totals=Caption(card,"",15,304,493,29,10,muted);
   }
   Act(assistant,"⇄",545,138,40,40,Swap);
-  SetupPersonal();
+  SetupScan();SetupPersonal();
   var box=Place(assistant,new Panel{BackColor=panel},465,364,643,281);box.Anchor=wide|AnchorStyles.Bottom;
   verdict=Caption(box,"",14,7,180,39,15,ink,true);
   difference=Caption(box,"",196,7,198,39,10,ink,true);

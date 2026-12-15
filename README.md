@@ -34,6 +34,10 @@
 
 ---
 
+## v12.1.0 — Screenshot scanner
+
+In **Trade Assistant**, select **Scan screenshot**, paste an image with Ctrl+V or drop an image. Windows OCR reads visible item names and labeled Robux locally. Use a clear crop of the two trade panels. Pick a slot and drag over one picture to search loaded thumbnails. Check the suggestions, edit any errors and choose **Analyze trade** to replace the draft. USD resets to zero. [Compatibility build details](Ports/README.md).
+
 ## v12.0.1
 
 [Release notes](CHANGELOG.md) · [Mac and Linux setup](Ports/README.md)

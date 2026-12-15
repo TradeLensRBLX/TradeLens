@@ -73,7 +73,7 @@ class Tests{
  bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
  call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
  w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
- w.CheckV12(Check);w.TestMarket(Check);
+ w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
  var mode=(ComboBox)field(w,"size");
  bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
  foreach(int n in new[]{3,4,4}){
@@ -487,3 +487,52 @@ partial class TradeLens {
   extra.players=new Account12[0];extra.inbox=new string[0];goalId=null;currentUser="";journal.Clear();ClearTrade();Switch(false);ClientSize=original;ArrangeRail();
  }
 }
+
+partial class TradeLens {
+ internal void TestScanner(Action<bool,string> check){
+  OpenAssistant();
+  check(assistant.Controls.Find("ScanTrade",true).Length==1,"scanner button in Assistant");
+  var words=new System.Collections.Generic.List<ScanWord>{
+   new ScanWord("Give",10,10,55,15),new ScanWord("Azure",10,45,50,15),new ScanWord("Crown",65,45,55,15),
+   new ScanWord("Azure Crown",10,78,100,15),new ScanWord("Robux 1,250",10,114,130,15),
+   new ScanWord("Receive",10,210,65,15),new ScanWord("Silver Wings",10,250,120,17),new ScanWord("RAP 97,650",10,284,130,17)};
+  var parsed=TradeScan.Parse(words,db.Values.ToArray(),400,400,0);
+  check(parsed.stacked&&parsed.sides[0].Count==2&&parsed.sides[1].Single()==db["1"]&&parsed.cash[0]==1250&&parsed.cash[1]==0,"stacked scan, repeated items and RAP exclusion");
+#if WINDOWS_OCR
+  if(Environment.GetEnvironmentVariable("TRADELENS_OCR_TEST")=="1"){
+   using(var example=new Bitmap(1000,440)){
+    using(var g=Graphics.FromImage(example))using(var font=new Font("Segoe UI",20,FontStyle.Bold)){
+     g.Clear(Color.FromArgb(28,30,34));
+     g.DrawString("You Give",font,Brushes.White,32,24);g.DrawString("You Receive",font,Brushes.White,534,24);
+     g.DrawString("Azure Crown",font,Brushes.White,32,140);g.DrawString("Silver Wings",font,Brushes.White,534,140);
+     g.DrawString("Robux 250",font,Brushes.White,32,290);g.DrawString("Robux 100",font,Brushes.White,534,290);
+    }
+    var w=TradeScan.Read(TradeScan.Prepare(example)).GetAwaiter().GetResult();
+    Console.WriteLine(String.Join(" ",w.Select(q=>q.text)));
+    var found=TradeScan.Parse(w,db.Values.ToArray(),2000,880,0);
+    check(found.sides[0].Single()==db["0"]&&found.sides[1].Single()==db["1"]&&found.cash[0]==250&&found.cash[1]==100,"real Windows OCR with both item names and Robux");
+    int loops=0;
+    using(var t=new System.Windows.Forms.Timer{Interval=160}){
+     t.Tick+=(sender,ev)=>{
+      var d=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="ScanReview");if(d==null)return;
+      var btn=(Button)d.Controls.Find("ApplyScan",true).Single();
+      if(!btn.Enabled&&++loops<60)return;
+      t.Stop();
+      using(var snap=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(snap,new Rectangle(Point.Empty,d.Size));snap.Save("ScannerPreview.png");}
+      if(btn.Enabled)btn.PerformClick();else d.Close();
+     };t.Start();OpenScan(example,null);
+    }
+    check(halves[0].Filled.Single()==db["0"]&&halves[1].Filled.Single()==db["1"]&&halves[0].Cash==250&&halves[1].Cash==100,"review and apply screenshot");
+   }
+  }
+#endif
+  SetSlot(0,0,db["0"]);
+  using(var t=new System.Windows.Forms.Timer{Interval=180}){
+   t.Tick+=(s,e)=>{var d=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="ScanReview");if(d==null)return;t.Stop();d.Close();};
+   t.Start();((Button)assistant.Controls.Find("ScanTrade",true).Single()).PerformClick();
+  }
+  check(halves[0].Filled.First()==db["0"],"cancel scan preserves draft");
+  ClearTrade();Switch(false);
+ }
+}
+
