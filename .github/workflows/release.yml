@@ -1,4 +1,4 @@
-name: Publish TradeLens v12.1.4
+name: Publish TradeLens v13.0.1
 on:
   push:
     branches: [main]
@@ -34,8 +34,8 @@ jobs:
           python Ports/package.py
           if ($LASTEXITCODE) { throw "Packaging failed" }
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item Source/TradeLens.exe dist/TradeLens-v12.1.4.exe
-          Compress-Archive dist/TradeLens-v12.1.4.exe,README.txt dist/TradeLens-v12.1.4-Windows.zip
+          Copy-Item Source/TradeLens.exe dist/TradeLens-v13.0.1.exe
+          Compress-Archive dist/TradeLens-v13.0.1.exe,README.txt dist/TradeLens-v13.0.1-Windows.zip
           Copy-Item Ports/*.deb,Ports/*.tar.gz,Ports/*-macOS.zip dist
           if ((Get-ChildItem dist -File).Count -ne 5) { throw "Missing asset" }
           Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
@@ -48,6 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = (Get-ChildItem dist -File).FullName
-          gh release create v12.1.4 @files --target $env:GITHUB_SHA --title "TradeLens v12.1.4 - Inventory sync and held items" --notes-file RELEASE.md
+          gh release create v13.0.1 @files --target $env:GITHUB_SHA --title "TradeLens v13.0.1 - Roblox accounts and item links" --notes-file RELEASE.md
           if ($LASTEXITCODE) { throw "Release failed" }
-          gh release view v12.1.4 --json url,assets
+          gh release view v13.0.1 --json url,assets

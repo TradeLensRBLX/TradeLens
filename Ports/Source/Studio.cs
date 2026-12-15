@@ -181,7 +181,7 @@ partial class TradeLens {
   if(outgoing)extra.locked=ids.ToArray();else extra.banned=ids.ToArray();
   foreach(DataGridViewRow row in bag.Rows)if(((Item)row.Tag).id==x.id){
    if(Locked(x))row.Cells[0].Value=false;
-   row.Cells[0].ReadOnly=Locked(x);row.Cells["Limited"].Value=(HeldRow(row)?"[On hold] ":!sample&&row.Index>=liveRows?"[Manual] ":"")+(Locked(x)?"[Locked] ":"")+x.name;
+   row.Cells[0].ReadOnly=Locked(x);row.Cells["Limited"].Value=(HeldRow(row)?(Copies.unknown?"[Unverified] ":"[On hold] "):!sample&&row.Index>=liveRows?"[Manual] ":"")+(Locked(x)?"[Locked] ":"")+x.name;
   }
   Plan();List12();SaveInputs();studioStatus.Text="Rules saved for all copies of "+x.name+". Manual drafts remain editable.";
  }

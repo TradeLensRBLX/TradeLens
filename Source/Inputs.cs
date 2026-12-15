@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows.Forms;
 
 class SavedInputs {
+ public Hub13 hub=new Hub13();
  public System.Collections.Generic.Dictionary<string,PlannerCopies> plans=new System.Collections.Generic.Dictionary<string,PlannerCopies>();
  public ExtraSettings tools;
  public SavedOffer[] offers;

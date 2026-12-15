@@ -10,7 +10,7 @@ class SavedOffer {
  public string namesA,namesB;
  public decimal[] money;
  public long stamp,cost,received;
- public bool completed;
+ public bool completed,declined,template;public long owner;
  public Evaluation Reprice(Dictionary<string,Item> catalog){
   if(!give.Concat(take).All(catalog.ContainsKey))return null;
   return new Evaluation(give.Select(id=>catalog[id]).ToArray(),take.Select(id=>catalog[id]).ToArray(),(long)money[0],(long)money[2]);
@@ -24,7 +24,7 @@ partial class TradeLens {
   var e=new Evaluation(a.Filled,b.Filled,a.Cash,b.Cash);
   if(e.verdict=="Incomplete"){journalStatus.Text="Add an item on each side first.";return false;}
   if(journal.Count>=200){journalStatus.Text="Remove a saved offer first (200 max).";return false;}
-  journal.Insert(0,new SavedOffer{give=a.Filled.Select(x=>x.id).ToArray(),take=b.Filled.Select(x=>x.id).ToArray(),
+  journal.Insert(0,new SavedOffer{owner=currentUid,give=a.Filled.Select(x=>x.id).ToArray(),take=b.Filled.Select(x=>x.id).ToArray(),
    namesA=String.Join(" + ",a.Filled.Select(x=>x.name)),namesB=String.Join(" + ",b.Filled.Select(x=>x.name)),
    money=new[]{a.robux.Value,a.usd.Value,b.robux.Value,b.usd.Value},stamp=Reading.Now,cost=e.cost,received=e.received});
   SaveInputs();journalStatus.Text="Saved  •  "+journal.Count+" offers";return true;
@@ -61,7 +61,7 @@ partial class TradeLens {
     var o=pick();if(o==null)return;var now=o.Reprice(db);load.Enabled=now!=null;
     description.Text="Give   "+o.namesA+"   + "+o.money[0]+" R$\r\nReceive   "+o.namesB+"   + "+o.money[2]+" R$\r\n\r\n"+(now==null?"Some items are missing from this catalog.":("At current prices, the receive side is worth "+Evaluation.Signed(now.delta)+" relative to keeping the give side.\r\nChange since saving   "+Evaluation.Signed(now.delta-(o.received-o.cost))+"      •      "+now.notes.FirstOrDefault()));
    };
-   Act(d,"Toggle completed",228,474,177,36,()=>{var o=pick();if(o!=null){o.completed=!o.completed;table.CurrentRow.Cells[1].Value=o.completed?"Completed":"Offer";SaveInputs();}});
+   Act(d,"Toggle completed",228,474,177,36,()=>{var o=pick();if(o!=null){o.completed=!o.completed;o.declined=o.template=false;table.CurrentRow.Cells[1].Value=o.completed?"Completed":"Offer";SaveInputs();}});
    Act(d,"Remove",415,474,118,36,()=>{var o=pick();if(o!=null&&MessageBox.Show(d,"Remove the selected offer?","Offer journal",MessageBoxButtons.YesNo)==DialogResult.Yes){journal.Remove(o);SaveInputs();reload();}});
    var done=Act(d,"Done",780,474,120,36,()=>d.Close());d.CancelButton=done;
    PaintTree(d,themes[3]);reload();d.ShowDialog(this);

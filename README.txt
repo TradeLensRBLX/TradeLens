@@ -1,5 +1,33 @@
-TradeLens 12.1.4 - Windows
-Exit the older version from the system tray first. Open TradeLens-v12.1.4.exe.
+TradeLens 13.0.1 - Windows
+Exit the older version from the system tray first. Open TradeLens-v13.0.1.exe.
+
+In Market or Item Search, select a limited and click Rolimon's or Roblox next to its name to open the listing in your default browser.
+
+Optional Roblox accounts
+
+Without connecting open Planner, type a username or numeric Roblox ID, and click Load inventory. Public lookup uses the public collectibles list and never starts sign-in. You can still add items manually in Market and Item Search.
+
+With Roblox open Home > Accounts > Connect with Roblox. Approve access on Roblox in your default browser, then return to TradeLens. Leave inventory access unchecked if you only want profile sign-in and public inventory lookup. Choose a saved connection and click Use account to switch. Disconnect removes local sign-in credentials, clears that account's extra webhook and attempts to revoke authorization. Saved inventory history and journal entries remain on the device.
+
+ Account center
+
+- Trade Viewer searches saved offers for the selected player and legacy entries. Scan a screenshot, review both sides, then click Save offer in Trade Assistant. Ctrl-click rows to compare. Select a status to mark a completion, decline or reusable template. Counter opens Trade Builder. Risk is an estimate based on the receiving items' scores, projection and hype flags. The Roblox inbox shortcut opens your browser. TradeLens cannot read your private inbox, confirm a sale or submit trades.
+- Portfolio compares recorded inventory snapshots and separates price changes on retained copies from changes in copy counts. Goal and health indicators are estimates. Completed-trade results use saved estimates and the time each offer was saved. These figures are not realized cash profits. History starts at the first complete sync and keeps up to 160 snapshots, fewer for large inventories.
+- Activity shows observed arrivals, removals and hold changes. Where release dates are unavailable, the app waits for a confirmed inventory change. Unverified copies are excluded from automatic offers. Ownership badges and account history exclude manual additions.
+- Trade ideas uses your available Planner items and a trading style to suggest upgrade and downgrade targets. Dream-item steps are illustrative value milestones. Review the draft before using it.
+- Alert settings applies to the current account during foreground sync. Account alerts appear in Insights. A separate, optional Discord webhook can receive these alerts. Alerts and summaries require a successful sync with matched prices. The existing background Webhooks monitor remains independent.
+- Use for Discord links the active Roblox account to Rich Presence. Enable sharing on the Discord page. Avatar display depends on Discord support. Ctrl+Shift+P covers the main window and pauses presence. This local cover does not prevent other applications, system notifications or screen capture from exposing information.
+
+ Sign-in configuration for the app owner
+
+The desktop client uses authorization code with PKCE (S256). Configure Roblox OAuth client 8578836617597781331 with the exact redirect http://localhost:43819/oauth/callback and permissions openid, profile and user.inventory-item:read. Enable public-client sign-in where applicable. The callback listens only on IPv4 loopback for up to three minutes. No client secret belongs in a desktop build. If the browser is on another machine or port 43819 is in use, sign-in cannot complete. The user must have access to the registered app.
+
+Windows encrypts saved refresh credentials with the current Windows user's data protection key. Short-lived access tokens stay in memory. The compatibility builds keep OAuth sessions and webhook URLs in memory only. Inventory snapshots, reports and other local history may contain personal data. Keep the app data folder private. Signing in does not guarantee access to all limiteds. Public collectibles provide hold information when available. If only Open Cloud inventory is accessible, TradeLens uses matched assets without assuming they are tradable.
+
+[Roblox OAuth](https://create.roblox.com/docs/cloud/auth/oauth2-overview) - [Inventory API](https://create.roblox.com/docs/cloud/guides/inventory) - [Trading API](https://create.roblox.com/docs/cloud/reference/features/trades)
+
+The app redraws visible controls after you switch back to TradeLens, restore a minimized window or reopen it from the tray. The redraw preserves your current tab, wallpaper and selections.
+
 Check an [On hold] item in Planner to preview an upgrade or downgrade, alone or alongside available items. Held copies stay out of automatic offers and cannot be imported into Trade Assistant with Use checked items. When the hold expires, refresh to update the selection.
 
 Held copies count toward inventory Value, RAP and estimated totals. Insights > Accounts lists holds separately and excludes manual additions. Held copies are visible in Trade Assistant but cannot be picked from inventory for outgoing offers. Refresh older accounts to retrieve missing hold data.
@@ -54,7 +82,7 @@ Exit the previous version through its system tray menu first. The unsigned Windo
 
 TradeLens for Windows 10/11
 Open TradeLens.exe directly. This unsigned Windows Forms app uses .NET Framework 4.8.
-Enter your Roblox username and click Load inventory. Your inventory must be public.
+Enter your Roblox username or ID and click Load inventory for public lookup.
 Check the items you want to give. Under Trade type choose Upgrade to 1 or Downgrade to the desired count.
 Two items can downgrade into three or four. Three can downgrade into four. Clear checks restores automatic mode.
 The highlighted rows are totals for the items directly below them. Value and RAP are separate.
@@ -114,7 +142,7 @@ Stopping monitoring or exiting TradeLens clears the baseline and any unsent aler
 
 
 Version 8.2 - Trade Assistant
-My inventory starts with Planner items. Enter a public Roblox username or user ID and click Load inventory to load an independent list. Held and unmatched copies are excluded. Filter by name, acronym or ID. Click a row to add one available copy to You Give. Use Planner switches the source back.
+My inventory starts with Planner items. Enter a public Roblox username or user ID and click Load inventory to load an independent list. Held copies appear separately. Unmatched copies are excluded. Filter by name, acronym or ID. Click a row to add one available copy to You Give. Use Planner switches the source back.
 Quick buttons adjust Robux in increments of 50, 100 or 500. Clear resets one amount. Balance replaces the selected side's amount to try to equalize estimated totals, using a 30% fee on incoming Robux. Check actual limits in Roblox.
 Quality notes are estimates separate from the 2% Win/Fair/Loss rule. Incoming projected items, excessive Robux and losses above 2% count against a trade. A sharp demand drop or risky incoming trend requires a 5% buffer. Other upgrades allow a small premium for stronger demand. Downgrades generally require a 2% gain or stronger demand without a loss. Equal item counts are sidegrades.
 

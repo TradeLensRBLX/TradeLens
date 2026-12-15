@@ -105,7 +105,10 @@ partial class TradeLens {
   marketRows.DoubleClick+=(s,e)=>InspectMarket();
   marketEmpty=Caption(marketPage,"",40,220,485,105,11,muted);marketEmpty.BringToFront();
   var detailCard=Place(marketPage,new Panel{BackColor=panel},564,142,544,453);
-  selectionLabel=Caption(detailCard,"",15,6,510,40,14,ink,true);
+  selectionLabel=Caption(detailCard,"",15,6,302,40,14,ink,true);
+  marketRolimons=Act(detailCard,"Rolimon's",324,8,106,35,()=>OpenListing(Picked,false));
+  marketRoblox=Act(detailCard,"Roblox",436,8,92,35,()=>OpenListing(Picked,true));
+  SetListingButtons(marketRolimons,marketRoblox,null);
   scoreLabel=Caption(detailCard,"",15,45,517,53,10,muted);
   star=Act(detailCard,"Watch",15,104,93,35,()=>ToggleStar(Picked));
   goalButton=Act(detailCard,"Set as goal",114,104,119,35,()=>{if(Picked!=null){goalId=goalId==Picked.id?null:Picked.id;MarketDetails();SaveInputs();}});
@@ -127,6 +130,7 @@ partial class TradeLens {
    marketQuery.Width=259+shift;grip.Left=554+shift;grip.Height=detailCard.Height=Math.Max(453,marketPage.Height-207);
    goal.Left=detailCard.Left=564+shift;goal.Width=detailCard.Width=marketPage.Width-586-shift;
    int dw=detailCard.Width-544,dh=detailCard.Height-453;
+   selectionLabel.Width=302+dw;marketRolimons.Left=324+dw;marketRoblox.Left=436+dw;
    chartText.Width=518+dw;itemPlot.Width=519+dw;itemPlot.Height=135+dh;goalLabel.Width=520+dw;
    foreach(Control c in detailCard.Controls)if(c!=itemPlot&&c.Top>=320){if(c.Tag==null)c.Tag=c.Top;c.Top=(int)c.Tag+dh;}
   };
@@ -172,7 +176,7 @@ partial class TradeLens {
   using(var b=new SolidBrush((e.State&DrawItemState.Selected)!=0?p[9]:p[1]))e.Graphics.FillRectangle(b,r);
   e.Graphics.DrawImage(sample?Thumbs.Sample(x.id):Thumbs.Get(x.id),5,r.Y+5,44,44);
   var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-  TextRenderer.DrawText(e.Graphics,(stars.Contains(x.id)?"★  ":"")+x.name+(marketView.SelectedIndex==7?HoldLabel(x.id):""),Font,new Rectangle(56,r.Y+5,r.Width-159,22),p[3],flags);
+  TextRenderer.DrawText(e.Graphics,Badge13(x.id)+(stars.Contains(x.id)?"★  ":"")+x.name+(marketView.SelectedIndex==7?HoldLabel(x.id):""),Font,new Rectangle(56,r.Y+5,r.Width-159,22),p[3],flags);
   TextRenderer.DrawText(e.Graphics,"Value "+Market.Number(x.value)+"     RAP "+Market.Number(x.rap)+"     Score "+Score(x),Font,new Rectangle(56,r.Y+27,r.Width-130,22),p[4],flags);
   TextRenderer.DrawText(e.Graphics,Pct(m),Font,new Rectangle(r.Width-107,r.Y+6,99,24),p[m>0?6:m<0?7:4],flags|TextFormatFlags.Right);
  }
@@ -186,8 +190,9 @@ partial class TradeLens {
    if(was.All(n=>n>0))portfolioLabel.Text="Est. "+Num(total)+"   ("+Evaluation.Signed(total-was.Sum())+")   /   RAP "+Num(Holdings.Sum(a=>Math.Max(0,a.rap)));
   }
   goalLabel.Text=goalId!=null&&db.TryGetValue(goalId,out target)?Math.Min(100,100.0*total/target.Price).ToString("0.#")+"%   •   "+Math.Max(0,target.Price-total).ToString("N0")+" to go   •   "+target.name:"Select an item and click Set as goal.";
+  SetListingButtons(marketRolimons,marketRoblox,x);
   star.Enabled=goalButton.Enabled=inspect.Enabled=change.Enabled=x!=null;
-  selectionLabel.Text=x==null?"Select a limited":x.name+HoldLabel(x.id);
+  selectionLabel.Text=x==null?"Select a limited":Badge13(x.id)+x.name+HoldLabel(x.id);
   scoreLabel.Text=whatText.Text="";itemPlot.Set(new Reading[0]);
   star.Text="Watch";goalButton.Text="Set as goal";
   if(x==null)return;

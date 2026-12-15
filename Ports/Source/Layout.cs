@@ -91,10 +91,10 @@ partial class TradeLens:Form {
   Controls.Add(planner);Controls.Add(catalog);planner.SendToBack();catalog.SendToBack();
   SetupAssistant();SetupDiscord();SetupHooks();SetupMarket();SetupTools();SetupStudio();SetupReports();destination=planner;
   ShowProfile("",-1);
-  Txt("Roblox username",22,264,181,32,13,ink,true);Btn("Accounts",207,264,98,()=>OpenTools(7));
+  Txt("Username or ID",22,264,181,32,12,ink,true);Btn("Accounts",207,264,98,OpenCenter);
   Btn("Clear checks",312,264,126,ClearChecks);
   user=Put(new TextBox{BackColor=panel,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Segoe UI",12),MaxLength=21},22,310,260,33);
-  user.AccessibleName="Roblox username";
+  user.AccessibleName="Roblox username or numeric ID";
   user.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;if(lookup.Enabled)Lookup();}};
   lookup=Btn("Load inventory",292,307,146,Lookup,true);
   status=Txt("Enter your Roblox username above.",22,343,416,36,9,muted);
@@ -185,7 +185,7 @@ partial class TradeLens:Form {
   busy=true;State();Notice("Reading public collectibles…");
   try{
    var api=new Api();await api.Load(name,Api.Request);
-   if(!IsDisposed)ApplyInventory(name,api,true);
+   if(!IsDisposed){Hub.active=0;ApplyInventory(name,api,true);}
   }catch(Exception ex){Notice(ex.Message,true);}
   finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
  }
@@ -202,10 +202,10 @@ partial class TradeLens:Form {
    Notice("Demo only. Check one item or combine two to four.");
   }else{
    db=real;ReadInventory();
-   Notice("Enter a public Roblox username or use Item Search.");
+   Notice("Enter a username or ID, or connect in Accounts.");
   }
   ReloadAssistant();FilterResults();ShowProfile(sample?"Demo":currentUser,sample?0:currentUid);State();FillBag();if(!sample&&checks.Count>0)RestoreChecks(checks);
-  RestoreDraft();NotifyFrames();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);ColorRail();partnerSerial++;partnerPool.Clear();partnerName="";partnerId=0;partnerBtn12.Enabled=true;if(studio.Visible)List12();if(reports12.Visible)DisplayReport();if(toolsPage.Visible){db.TryGetValue(extra.query??"",out focusItem);focusItem=focusItem??db.Values.FirstOrDefault();SelectTool(toolIndex);}if(marketPage.Visible){LoadFrames();RefreshMarket();}
+  RestoreDraft();Presence13();NotifyFrames();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);ColorRail();partnerSerial++;partnerPool.Clear();partnerName="";partnerId=0;partnerBtn12.Enabled=true;if(studio.Visible)List12();if(reports12.Visible)DisplayReport();if(toolsPage.Visible){db.TryGetValue(extra.query??"",out focusItem);focusItem=focusItem??db.Values.FirstOrDefault();SelectTool(toolIndex);}if(marketPage.Visible){LoadFrames();RefreshMarket();}
  }
  void Save(){
   if(!sample&&db.Count>0)try{Directory.CreateDirectory(folder);File.WriteAllLines(saved,owned.Select(x=>x.id));}catch{Notice("Selection could not be saved.",true);}
@@ -253,7 +253,7 @@ partial class TradeLens:Form {
   selected.RemoveAll(Locked);UpdateTradeTypes(selected.Count);
   ColorRail();count.Text=Holdings.Count+" items    "+Market.Totals(Holdings);
   give.Rows.Clear();targets.Rows.Clear();giveTotals.Text="";summary.Text="";
-  if(selected.Count==0&&owned.Count==0&&Holdings.Count>0){action.Text="All copies on hold";detail.Text="Check a held copy to plan ahead. Trading requires the hold to expire.";return;}
+  if(selected.Count==0&&owned.Count==0&&Holdings.Count>0){action.Text=Copies.unknown?"Preview only":"All copies on hold";detail.Text="Check a held copy to plan ahead. Trading requires the hold to expire.";return;}
   if(Holdings.Count==0||selected.Count>4){
    action.Text=Holdings.Count==0?"Find your next trade":"Choose up to four items";
    detail.Text=Holdings.Count==0?"Load an inventory or add limiteds in Item Search.":"Uncheck items or click Clear checks to restore automatic mode.";return;
@@ -272,8 +272,8 @@ partial class TradeLens:Form {
   giveTotals.Text=Market.Totals(m.give);foreach(var item in m.give)AddRow(give,item);
   if(manual&&CheckedHold()){
    var held=bag.Rows.Cast<DataGridViewRow>().Where(r=>HeldRow(r)&&true.Equals(r.Cells[0].Value)).Select(r=>((Item)r.Tag).id).ToList();
-   foreach(DataGridViewRow row in give.Rows)if(held.Remove(((Item)row.Tag).id))row.Cells["Limited"].Value="[On hold] "+row.Cells["Limited"].Value;
-   detail.Text="Preview only until the hold expires. "+(up?(m.give.Any(x=>x.projected)?"Projected item.":""):detail.Text);
+   foreach(DataGridViewRow row in give.Rows)if(held.Remove(((Item)row.Tag).id))row.Cells["Limited"].Value=(Copies.unknown?"[Unverified] ":"[On hold] ")+row.Cells["Limited"].Value;
+   detail.Text=(Copies.unknown?"Preview only. Hold status unverified. ":"Preview only until the hold expires. ")+(up?(m.give.Any(x=>x.projected)?"Projected item.":""):detail.Text);
   }
   give.ClearSelection();
   summary.Text=m.picks.Count==0?"No matches. Try a wider gap or another selection.":"You receive   /   "+m.picks.Count+" ranked "+(m.picks.Count==1?"option":"options");

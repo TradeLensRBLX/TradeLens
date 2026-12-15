@@ -64,7 +64,7 @@ partial class TradeLens {
    using(var brush=new SolidBrush((e.State&DrawItemState.Selected)!=0?themes[3][9]:themes[3][10]))e.Graphics.FillRectangle(brush,r);
    e.Graphics.DrawImage(sample?Thumbs.Sample(x.id):Thumbs.Get(x.id),4,r.Y+3,37,37);
    var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-   TextRenderer.DrawText(e.Graphics,x.name+(heldCounts[x.id]>0?" ["+heldCounts[x.id]+" on hold]":""),quickFont,new Rectangle(48,r.Y+3,r.Width-145,18),themes[3][3],flags);
+   TextRenderer.DrawText(e.Graphics,x.name+(heldCounts[x.id]>0?" ["+heldCounts[x.id]+(personalIds==null&&!sample&&Copies.unknown?" unverified]":" on hold]"):""),quickFont,new Rectangle(48,r.Y+3,r.Width-145,18),themes[3][3],flags);
    TextRenderer.DrawText(e.Graphics,"Value "+Market.Number(x.value)+"    RAP "+Market.Number(x.rap),quickFont,new Rectangle(48,r.Y+21,r.Width-145,19),themes[3][4],flags);
    int free=available[x.id];
    TextRenderer.DrawText(e.Graphics,free>0?"+ Add  ×"+free:"In offer",quickFont,new Rectangle(r.Width-87,r.Y,84,43),themes[3][free>0?5:4],flags|TextFormatFlags.VerticalCenter);

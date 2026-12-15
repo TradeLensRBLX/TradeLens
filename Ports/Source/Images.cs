@@ -57,6 +57,25 @@ static class Thumbs {
  }
 }
 partial class TradeLens {
+ Button searchRolimons,searchRoblox,marketRolimons,marketRoblox;
+ static string ListingUrl(Item item,bool roblox){
+  if(item==null||String.IsNullOrEmpty(item.id))return null;
+  string bundle=String.IsNullOrEmpty(item.bundle)?LimitedIndex.Bundle(item.id):item.bundle;
+  bool isBundle=!String.IsNullOrEmpty(bundle);
+  string raw=isBundle?bundle:item.id;
+  long id;
+  if(!long.TryParse(raw,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out id)||id<=0)return null;
+  return (roblox?(isBundle?"https://www.roblox.com/bundles/":"https://www.roblox.com/catalog/"):(isBundle?"https://www.rolimons.com/bundle/":"https://www.rolimons.com/item/"))+id;
+ }
+ void OpenListing(Item item,bool roblox){
+  string url=ListingUrl(item,roblox);
+  if(!sample&&url!=null)Browse(url);
+ }
+ void SetListingButtons(Button rolimons,Button roblox,Item item){
+  rolimons.Enabled=roblox.Enabled=!sample&&ListingUrl(item,false)!=null;
+  rolimons.AccessibleName="Open on Rolimon's"+(item==null?"":" - "+item.name);
+  roblox.AccessibleName="Open on Roblox"+(item==null?"":" - "+item.name);
+ }
  ListBox results;PictureBox preview;Item chosen;Timer poll;bool loading;Label itemTitle,itemData,searchStatus;Button addButton;
  void SetupSearch(){
   import=Btn("Import JSON",425,77,127,Import);
@@ -65,7 +84,10 @@ partial class TradeLens {
   search=Put(new TextBox{BackColor=panel,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Segoe UI",14)},22,151,530,34);
   search.AccessibleName="Search limiteds";
   results=Put(new ListBox{DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=58,IntegralHeight=false,BackColor=panel,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle},22,201,530,485);results.Anchor=fixedPos|AnchorStyles.Bottom;
-  itemTitle=Txt("",584,68,520,54,15,mint,true);
+  itemTitle=Txt("",584,68,312,54,15,mint,true);
+  searchRolimons=Btn("Rolimon's",902,78,105,()=>OpenListing(chosen,false));
+  searchRoblox=Btn("Roblox",1014,78,91,()=>OpenListing(chosen,true));
+  SetListingButtons(searchRolimons,searchRoblox,null);
   preview=Put(new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,BackColor=panel},584,130,146,140);
   itemData=Txt("",744,130,365,140,10,ink);
   addButton=Btn("Add to inventory",584,282,252,AddItem,true);
@@ -79,7 +101,7 @@ partial class TradeLens {
    using(var br=new SolidBrush((e.State&DrawItemState.Selected)!=0?themes[2][9]:themes[2][10]))e.Graphics.FillRectangle(br,r);
    e.Graphics.DrawImage(sample?Thumbs.Sample(it.id):Thumbs.Get(it.id),r.X+4,r.Y+3,46,46);
    var flags=TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine;
-   TextRenderer.DrawText(e.Graphics,it.name,Font,new Rectangle(r.X+58,r.Y+4,r.Width-64,22),themes[2][3],flags);
+   TextRenderer.DrawText(e.Graphics,Badge13(it.id)+it.name,Font,new Rectangle(r.X+58,r.Y+4,r.Width-64,22),themes[2][3],flags);
    TextRenderer.DrawText(e.Graphics,"Value  "+Market.Number(it.value)+"     RAP  "+Market.Number(it.rap),Font,new Rectangle(r.X+58,r.Y+26,r.Width-64,21),themes[2][5],flags);
   };
   search.TextChanged+=(s,e)=>FilterResults();
@@ -101,11 +123,11 @@ partial class TradeLens {
   searchStatus.Text=db.Count==0&&unpriced.Count>0?matches.Length.ToString("N0")+" offline matches. Refresh for live prices.":db.Count==0?"Load catalog prices first.":matches.Length==0?(legacyCatalog?"Older catalog. Refresh in 90 seconds for newer items.":"No matches. Try another name or ID."):matches.Length.ToString("N0")+" matching items   /   "+db.Count.ToString("N0")+" priced in catalog";
  }
  void Choose(){
-  chosen=results.SelectedItem as Item;UpdateStar();QueueOwners();
+  chosen=results.SelectedItem as Item;SetListingButtons(searchRolimons,searchRoblox,chosen);UpdateStar();QueueOwners();
   addButton.Enabled=chosen!=null&&chosen.Price>0&&!busy;
   if(chosen==null){itemTitle.Text="Select an item";preview.Image=null;itemData.Text="";return;}
   preview.Image=sample?Thumbs.Sample(chosen.id):Thumbs.Get(chosen.id);
-  itemTitle.Text=chosen.name;
+  itemTitle.Text=Badge13(chosen.id)+chosen.name;
   string identity=chosen.id.StartsWith("b:")?"Bundle ID   "+chosen.bundle:"Asset ID   "+chosen.id+(chosen.bundle==""?"":"     Bundle ID   "+chosen.bundle);
   if(chosen.Price<=0){itemData.Text="Prices unavailable. This item cannot be valued yet.\n"+identity;return;}
   itemData.Text="Value   "+Market.Number(chosen.value)+"     RAP   "+Market.Number(chosen.rap)+"\nDemand   "+chosen.Demand+"     Trend   "+chosen.Trend+"\n"+identity+(chosen.projected?"     Projected":"")+(chosen.hyped?"     Hyped":"");

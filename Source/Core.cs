@@ -13,8 +13,8 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 [assembly:System.Reflection.AssemblyTitle("TradeLens")]
-[assembly:System.Reflection.AssemblyInformationalVersion("12.1.4")]
-[assembly:System.Reflection.AssemblyVersion("12.1.4.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("13.0.1")]
+[assembly:System.Reflection.AssemblyVersion("13.0.1.0")]
 
 class Item {
  public string id,name,key,bundle="";
@@ -132,7 +132,7 @@ class Api {
  internal static HttpClient client=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=16000000};
  public static async Task<string> Request(string url,string body){
   using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,url)){
-   req.Headers.UserAgent.ParseAdd("TradeLens/12.1.4");
+   req.Headers.UserAgent.ParseAdd("TradeLens/13.0.1");
    if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
    using(var r=await client.SendAsync(req)){
     if((int)r.StatusCode==429)throw new Exception("Rate limited. Please wait a minute.");
@@ -141,7 +141,7 @@ class Api {
    }
   }
  }
- public List<string> ids=new List<string>();public int held;public long uid;public List<string> all=new List<string>();
+ public List<string> ids=new List<string>();public bool unknown;public int held;public long uid;public List<string> all=new List<string>();
  static string Get(Dict d,string key){return d.ContainsKey(key)?Convert.ToString(d[key]):"";}
  public async Task Resolve(string name,Func<string,string,Task<string>> call){
   if(!Regex.IsMatch(name,@"^[a-zA-Z0-9_]{1,20}$"))throw new Exception("Enter a valid account username.");
@@ -152,6 +152,7 @@ class Api {
   uid=Convert.ToInt64(user["id"]);
  }
  public async Task Load(string name,Func<string,string,Task<string>> call){
+  long id;if(long.TryParse(name,out id)&&id>0){await LoadId(id,call);return;}
   await Resolve(name,call);await LoadId(uid,call);
  }
  public async Task LoadId(long id,Func<string,string,Task<string>> call){

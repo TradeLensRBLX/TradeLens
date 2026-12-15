@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 class Account12 {
- public string name;public long uid,time;public string[] ids,held;
+ public string name;public long uid,time;public bool unknown;public string[] ids,held;
 }
 partial class TradeLens {
  Dictionary<string,long> volumes=new Dictionary<string,long>();
@@ -144,22 +144,23 @@ partial class TradeLens {
   Jump("Offer journal",22,493,170,()=>{JournalDialog();Insights(3);});Jump("Trade Assistant",209,493,178,OpenAssistant);
  }
  void CachePlayer(string name,long id,IEnumerable<string> ids,IEnumerable<string> held=null){
-  extra.players=new[]{new Account12{name=name,uid=id,time=Reading.Now,ids=ids.ToArray(),held=(held??new string[0]).ToArray()}}.Concat(extra.players.Where(x=>x.uid!=id&&!String.Equals(x.name,name,StringComparison.OrdinalIgnoreCase))).Take(25).ToArray();
+  extra.players=new[]{new Account12{name=name,uid=id,unknown=currentUid==id&&id>0&&Copies.unknown,time=Reading.Now,ids=ids.ToArray(),held=(held??new string[0]).ToArray()}}.Concat(extra.players.Where(x=>x.uid!=id&&!String.Equals(x.name,name,StringComparison.OrdinalIgnoreCase))).Take(25).ToArray();
  }
  void Accounts12(){
   Head("Roblox accounts");
-  Line12("Saved public inventories at current prices. Switching replaces Planner edits only.",57);
+  Jump("Connect / manage",590,109,252,OpenCenter).BringToFront();
+  Line12("Saved inventories at current prices. Use Connect / manage for Roblox sign-in.",57);
   var input=Place(article,new TextBox{Text=user.Text,BorderStyle=BorderStyle.FixedSingle,MaxLength=21},22,117,321,31);
-  var load=Jump("Load by username",357,109,212,()=>{if(!busy){user.Text=input.Text;Switch(false);Lookup();}});
+  var load=Jump("Load name or ID",357,109,212,()=>{if(!busy){user.Text=input.Text;Switch(false);Lookup();}});
   load.Enabled=lookup.Enabled;input.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;load.PerformClick();}};
   var table=Table12(167,224,"Player","Saved","Matched","On hold","Est.","RAP");
   long total=0,rapSum=0;
   foreach(var a in extra.players){
    var holds=AccountHolds(a);var all=a.ids.Concat(holds).ToArray();var matched=all.Where(db.ContainsKey).Select(id=>db[id]).ToArray();long est=matched.Sum(x=>x.Price),r=matched.Sum(x=>Math.Max(0,x.rap));total+=est;rapSum+=r;
-   table.Rows[table.Rows.Add(a.name,DateTimeOffset.FromUnixTimeSeconds(a.time).LocalDateTime.ToString("g"),matched.Length+"/"+all.Length,holds.Length,Num(est),Num(r)+(matched.Any(x=>x.rap<0)?"*":""))].Tag=a;
+   table.Rows[table.Rows.Add(a.name,DateTimeOffset.FromUnixTimeSeconds(a.time).LocalDateTime.ToString("g"),matched.Length+"/"+all.Length,a.unknown?"Unknown":holds.Length.ToString(),Num(est),Num(r)+(matched.Any(x=>x.rap<0)?"*":""))].Tag=a;
   }
   Line12("Combined matched totals     "+Num(total)+" estimated     /     "+Num(rapSum)+" RAP     /     "+extra.players.Length+" accounts\nSnapshots may overlap after transfers. Missing RAP is excluded.",395,78);
-  Jump("Use saved inventory",22,492,212,()=>{if(table.CurrentRow==null||busy)return;var a=(Account12)table.CurrentRow.Tag;var holds=AccountHolds(a);var items=a.ids.Concat(holds).Where(db.ContainsKey).Select(id=>db[id]).ToList();if(items.Count==0)return;user.Text=a.name;SelectAccount(a.name,a.uid);Copies.live=a.ids.ToList();Copies.held=holds.ToList();Copies.hidden.Clear();ShowProfile(a.name,a.uid);RebuildInventory(false);Switch(false);Notice("Using saved inventory. Load inventory for fresh copies.");}).Enabled=db.Count>0;
+  Jump("Use saved inventory",22,492,212,()=>{if(table.CurrentRow==null||busy)return;var a=(Account12)table.CurrentRow.Tag;var holds=AccountHolds(a);var items=a.ids.Concat(holds).Where(db.ContainsKey).Select(id=>db[id]).ToList();if(items.Count==0)return;Hub.active=0;user.Text=a.name;SelectAccount(a.name,a.uid);Copies.unknown=a.unknown;Copies.live=a.ids.ToList();Copies.held=holds.ToList();Copies.hidden.Clear();ShowProfile(a.name,a.uid);RebuildInventory(false);Presence13();Switch(false);Notice("Using saved inventory. Load inventory for fresh copies.");}).Enabled=db.Count>0;
   Jump("Forget selected",249,492,186,()=>{if(table.CurrentRow==null)return;var a=(Account12)table.CurrentRow.Tag;extra.players=extra.players.Where(x=>x!=a).ToArray();extra.accounts=extra.accounts.Where(x=>x!=a.name).ToArray();SaveInputs();Insights(4);});
   Jump("Saved usernames",450,492,197,()=>OpenTools(7));
  }

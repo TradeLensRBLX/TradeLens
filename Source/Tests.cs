@@ -73,7 +73,7 @@ class Tests{
  bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
  call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
  w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
- w.CheckScale(Check);w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
+ w.CheckRestorePaint(Check);w.CheckScale(Check);w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
  var mode=(ComboBox)field(w,"size");
  bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
  foreach(int n in new[]{3,4,4}){
@@ -254,6 +254,7 @@ class Tests{
  ((Button)field(w,"plannerTab")).PerformClick();Application.DoEvents();
  using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("themedplanner.png");}
  string dummyUrl="https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuv";
+ TradeLens.TestAccounts13(Check,Path.Combine(testFolder,"accounts13"));
  TradeLens.CheckSync(Check,Path.Combine(testFolder,"sync"));
  using(var saveForm=new TradeLens(testFolder)){
   ((TextBox)field(saveForm,"user")).Text="PlannerOne";
@@ -410,7 +411,12 @@ partial class TradeLens {
 partial class TradeLens {
  internal void CatalogCheck(string raw,Action<bool,string> check){
   real=ReadPrices(raw);ResetItems();
+  var crown=new Item{id="10159600649",name="8-Bit Royal Crown"};
+  check(ListingUrl(crown,false)=="https://www.rolimons.com/item/10159600649"&&ListingUrl(crown,true)=="https://www.roblox.com/catalog/10159600649","crown external listing URLs");
+  check(ListingUrl(new Item{id="123",bundle="789"},true)=="https://www.roblox.com/bundles/789"&&ListingUrl(new Item{id="123",bundle="789"},false)=="https://www.rolimons.com/bundle/789","bundle aliases link to both platforms");
+  search.Text="zzzzzznonexistent123456";check(!searchRolimons.Enabled&&!searchRoblox.Enabled,"no stale search links");
   search.Text="The Jade Catseye";
+  check(searchRolimons.Enabled&&searchRoblox.Enabled&&ListingUrl(chosen,true)=="https://www.roblox.com/bundles/939596"&&ListingUrl(chosen,false)=="https://www.rolimons.com/bundle/939596","search links for unpriced bundle");
   check(chosen!=null&&chosen.id=="b:939596"&&!addButton.Enabled,"offline bundle metadata without invented prices");
   search.Text="3727395";check(chosen!=null&&chosen.name=="Signature Kicks","bundle ID search");
   search.Text="6386515563933";check(chosen!=null&&chosen.name=="Blue Galaxy Gaze","bundle alias lookup");
@@ -554,12 +560,47 @@ partial class TradeLens {
 }
 
 partial class TradeLens {
+ internal void CheckRestorePaint(Action<bool,string> check){
+  Switch(false);Application.DoEvents();
+  var prior=planner.BackgroundImage;
+  var oldLayout=planner.BackgroundImageLayout;
+  using(var wall=new Bitmap(80,50)){
+   using(var g=Graphics.FromImage(wall))g.Clear(Color.DarkSlateBlue);
+   planner.BackgroundImageLayout=ImageLayout.Stretch;planner.BackgroundImage=wall;
+   var first=bag.Rows[0];var saved=first.Cells[0].Value;
+   first.Cells[0].Value=true;
+   Application.DoEvents();
+   int navigation=0,grid=0;
+   InvalidateEventHandler onNav=(s,e)=>navigation++,onGrid=(s,e)=>grid++;
+   nav12[1].Invalidated+=onNav;bag.Invalidated+=onGrid;
+   try{
+    for(int k=0;k<3;k++){
+     OnDeactivate(EventArgs.Empty);OnActivated(EventArgs.Empty);
+     check(paintQueued,"focus schedules redraw "+k);
+     Application.DoEvents();
+    }
+    check(!paintQueued&&navigation>=3&&grid>=3,"activation requests redraw of navigation and inventory with wallpaper");
+    WindowState=FormWindowState.Minimized;Application.DoEvents();
+    check(!settlePaint.Enabled,"no repaint loop while minimized");
+    WindowState=FormWindowState.Normal;Application.DoEvents();
+    System.Threading.Thread.Sleep(220);Application.DoEvents();
+    check(!settlePaint.Enabled&&planner.Visible&&planner.BackgroundImage==wall&&true.Equals(first.Cells[0].Value),"restore keeps theme and checks and settles");
+    using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save("restore-check.png");}
+    Hide();Show();Application.DoEvents();
+    check(planner.Visible&&true.Equals(first.Cells[0].Value),"hide and reopen preserves planner state");
+   }finally{
+    nav12[1].Invalidated-=onNav;bag.Invalidated-=onGrid;first.Cells[0].Value=saved;
+    planner.BackgroundImage=prior;planner.BackgroundImageLayout=oldLayout;
+   }
+  }
+ }
  internal void CheckScale(Action<bool,string> check){
   var original=ClientSize;
   OpenAssistant();SetSlot(0,0,db["0"]);SetSlot(1,0,db["1"]);OpenPicker(1,1);
   foreach(var sz in new[]{new Size(2048,1230),new Size(2560,1550),new Size(1706,1010),new Size(1130,670),new Size(1450,830),new Size(2048,1230)}){
    PreviewLayout(sz.Width,sz.Height);var a=halves[0].title.Parent;var b=halves[1].title.Parent;
    check(swapSides.Left>a.Right&&swapSides.Right<b.Left&&a.Width==b.Width&&b.Right==assistant.Width-22&&a.Left==22&&a.Right+50<=b.Left&&b.Bounds.Contains(picker.Bounds)&&pickerList.Bottom<picker.Height&&reasons.Parent.Right==b.Right&&personalItems.Parent.Bottom==reasons.Parent.Bottom&&reasons.Bottom<premium.Top&&personalItems.Bottom<personalItems.Parent.Height,"assistant and picker "+sz.Width);
+   check(itemTitle.Right<searchRolimons.Left&&searchRolimons.Right<searchRoblox.Left&&searchRoblox.Right<=catalog.Width&&selectionLabel.Right<marketRolimons.Left&&marketRolimons.Right<marketRoblox.Left&&marketRoblox.Right<=marketRoblox.Parent.Width,"listing buttons fit "+sz.Width);
    check(bag.Right<give.Left&&targets.Bottom<size.Top&&results.Right<ownerTable.Left&&ownerTable.Right<=catalog.Width&&profile.Right==planner.Width-22,"trading lists "+sz.Width);
    check(card12.Width>=704&&choices.Width>=348&&watchLog.Width>=504,"reports builder and alerts "+sz.Width);
    if(sz.Width==2048){using(var bmp=new Bitmap(assistant.Width,assistant.Height)){assistant.DrawToBitmap(bmp,assistant.ClientRectangle);picker.DrawToBitmap(bmp,picker.Bounds);bmp.Save("assistant-wide.png");}}
@@ -610,5 +651,93 @@ partial class TradeLens {
    check(f.Holdings.Count==1&&f.owned.Count==1&&f.available["44"]==1,"release hold without duplicate valuation");
    f.ClearPlanner();check(f.owned.Count==0&&f.currentUid<0,"clear stops sync");
   }
+ }
+}
+
+partial class TradeLens {
+ internal static void TestAccounts13(Action<bool,string> check,string path){
+  Task.Run(()=>LoginChecks13.Run(check)).GetAwaiter().GetResult();
+  check(Roblox13.Challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")=="E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM","PKCE S256 reference");
+  check(Roblox13.Callback("/oauth/callback?code=x&state=wrong","ok")==null&&Roblox13.Callback("/oauth/callback?code=x&state=ok","ok")=="x"&&Roblox13.Callback("/other?code=x&state=ok","ok")==null,"callback state and path");
+  var ids=new System.Collections.Generic.List<string>();
+  var obj=Market.Json().Deserialize<System.Collections.Generic.Dictionary<string,object>>(@"{""inventoryItems"":[{""path"":""a"",""assetDetails"":{""assetId"":""22""}},{""path"":""a"",""assetDetails"":{""assetId"":""22""}},{""path"":""b"",""assetDetails"":{""assetId"":""22""}}],""nextPageToken"":""second""}");
+  check(Roblox13.Page(obj,new System.Collections.Generic.HashSet<string>(),ids)=="second"&&ids.Count==2,"cloud inventory pages preserve distinct copies");
+  var api=new Api();api.Load("1234",(url,data)=>Task.FromResult(@"{""data"":[{""assetId"":22}]}")).Wait();
+  check(api.uid==1234&&api.ids.Count==1,"public ID without OAuth");
+  var db13=new System.Collections.Generic.Dictionary<string,Item>();
+  foreach(var id in new[]{"22","33","44"})db13[id]=new Item{id=id,name="Item "+id,key="item "+id,value=1000,rap=950,d=3,t=2};
+  using(var f=new TradeLens(path)){
+   f.real=db13;f.ResetItems();f.currentUid=1234;f.currentUser="Player";
+   f.Copies.live.Add("22");f.Copies.held.Add("33");f.ReadInventory();f.FillBag();f.Record13();
+   f.Copies.live.Add("33");f.Copies.held.Clear();f.Copies.added.Add("44");f.ReadInventory();f.FillBag();f.Record13();
+   check(f.Book(1234).history.Count==2&&f.Book(1234).history.Last().total==2000&&f.Book(1234).log.Any(s=>s.Contains("Hold released")),"hold release timeline excludes manual additions");
+   check(f.Badge13("22")!=""&&f.Badge13("44")=="","ownership distinguishes manual inventory");
+   f.Hub.links.Add(new Link13{id=1234,name="Player",display="Test Player",refresh="test-refresh-only",access="test-access-only"});f.Hub.active=1234;
+   f.SetSlot(0,0,db13["22"]);f.SetSlot(1,0,db13["33"]);f.SaveOffer();
+   f.busy=true;
+   using(var timer=new Timer{Interval=200}){
+    Exception error=null;
+    timer.Tick+=(s,e)=>{timer.Stop();try{
+     for(int i=0;i<6;i++){
+      f.Show13(i);check(f.page13.Controls.Count>2,"account center page "+i);
+      using(var b=new Bitmap(f.center13.Width,f.center13.Height)){f.center13.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));b.Save("center"+i+".png");}
+     }
+    }catch(Exception ex){error=ex;}finally{f.center13.Close();}};
+    timer.Start();f.Center13(0);if(error!=null)throw error;
+   }
+   f.SaveInputs();check(!Market.Json().Serialize(f.inputs).Contains("test-access-only"),"access tokens excluded from serialization");
+  }
+  using(var f=new TradeLens(path)){
+#if WINDOWS_OCR
+   check(f.Link!=null&&f.Link.refresh=="test-refresh-only"&&f.Link.access==null,"protected session restoration");
+#else
+   check(f.Hub.links.Count==0,"portable sessions stay in memory");
+#endif
+   check(f.Book(1234).history.Count==2&&f.journal.First().owner==1234,"per-account history restored");
+  }
+ }
+}
+
+static class LoginChecks13 {
+ internal static async Task Run(Action<bool,string> check){
+  string challenge="",callback="",token="";bool rotated=false;
+  Roblox13.BrowserTest=url=>{
+   var q=System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+   challenge=q["code_challenge"];callback=q["redirect_uri"];
+   if(q["client_id"]!=Roblox13.Client||q["scope"]!="openid profile user.inventory-item:read"||q["code_challenge_method"]!="S256"||callback!=Roblox13.Redirect)throw new Exception("authorize url");
+   using(var c=new System.Net.Sockets.TcpClient()){
+    c.Connect(System.Net.IPAddress.Loopback,43819);
+    var bytes=System.Text.Encoding.ASCII.GetBytes("GET /oauth/callback?state="+q["state"]+"&code=example HTTP/1.1\r\nHost: localhost:43819\r\nConnection: close\r\n\r\n");
+    c.GetStream().Write(bytes,0,bytes.Length);
+   }
+  };
+  Roblox13.ResponseTest=(url,bearer,form)=>{
+   if(url.EndsWith("/userinfo")){
+    if(bearer!="testA")throw new Exception("missing bearer");
+    return @"{""sub"":""312"",""preferred_username"":""Trial"",""name"":""Example""}";
+   }
+   if(url.EndsWith("/token")){
+    if(form.ContainsKey("client_secret")||form["client_id"]!=Roblox13.Client)throw new Exception("unexpected OAuth client");
+    if(form["grant_type"]=="refresh_token"){
+     if(form["refresh_token"]!="testR")throw new Exception("bad renewal");
+     rotated=true;return @"{""access_token"":""testB"",""refresh_token"":""next"",""expires_in"":900}";
+    }
+    if(form["redirect_uri"]!=callback||form["code"]!="example"||Roblox13.Challenge(form["code_verifier"])!=challenge)throw new Exception("bad code");
+    return @"{""access_token"":""testA"",""refresh_token"":""testR"",""expires_in"":900}";
+   }
+   if(url.EndsWith("/revoke")){token=form["token"];return "{}";}
+   if(bearer!="testB"||!url.Contains("/312/inventory-items"))throw new Exception("wrong account");
+   return @"{""inventoryItems"":[{""assetDetails"":{""assetId"":""22""}}]}";
+  };
+  try{
+   using(var timeout=new System.Threading.CancellationTokenSource(10000)){
+    var l=await Roblox13.SignIn(timeout.Token,true);
+    check(l.id==312&&l.name=="Trial"&&l.inventory,"loopback browser callback and simulated Roblox grant");
+    l.until=0;bool saved=false;
+    var items=await Roblox13.Inventory(l,()=>saved=true,timeout.Token);
+    check(saved&&rotated&&items.Single()=="22"&&l.refresh=="next","rotating refresh grant and authorized inventory");
+    await Roblox13.Revoke(l);check(token=="next","disconnect revokes latest refresh grant");
+   }
+  }finally{Roblox13.BrowserTest=null;Roblox13.ResponseTest=null;}
  }
 }

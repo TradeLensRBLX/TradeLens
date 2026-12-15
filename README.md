@@ -40,6 +40,37 @@
 
 ---
 
+## v13.0.1 - Item links
+
+In Market or Item Search, select a limited and click Rolimon's or Roblox next to its name to open the listing in your default browser.
+
+## v13.0.0 - Optional Roblox accounts
+
+**Without connecting** open Planner, type a username or numeric Roblox ID, and click **Load inventory**. Public lookup uses the public collectibles list and never starts sign-in. You can still add items manually in Market and Item Search.
+
+**With Roblox** open Home > Accounts > Connect with Roblox. Approve access on Roblox in your default browser, then return to TradeLens. Leave inventory access unchecked if you only want profile sign-in and public inventory lookup. Choose a saved connection and click **Use account** to switch. Disconnect removes local sign-in credentials, clears that account's extra webhook and attempts to revoke authorization. Saved inventory history and journal entries remain on the device.
+
+### Account center
+
+- **Trade Viewer** searches saved offers for the selected player and legacy entries. Scan a screenshot, review both sides, then click **Save offer** in Trade Assistant. Ctrl-click rows to compare. Select a status to mark a completion, decline or reusable template. Counter opens Trade Builder. Risk is an estimate based on the receiving items' scores, projection and hype flags. The Roblox inbox shortcut opens your browser. TradeLens cannot read your private inbox, confirm a sale or submit trades.
+- **Portfolio** compares recorded inventory snapshots and separates price changes on retained copies from changes in copy counts. Goal and health indicators are estimates. Completed-trade results use saved estimates and the time each offer was saved. These figures are not realized cash profits. History starts at the first complete sync and keeps up to 160 snapshots, fewer for large inventories.
+- **Activity** shows observed arrivals, removals and hold changes. Where release dates are unavailable, the app waits for a confirmed inventory change. Unverified copies are excluded from automatic offers. Ownership badges and account history exclude manual additions.
+- **Trade ideas** uses your available Planner items and a trading style to suggest upgrade and downgrade targets. Dream-item steps are illustrative value milestones. Review the draft before using it.
+- **Alert settings** applies to the current account during foreground sync. Account alerts appear in Insights. A separate, optional Discord webhook can receive these alerts. Alerts and summaries require a successful sync with matched prices. The existing background Webhooks monitor remains independent.
+- **Use for Discord** links the active Roblox account to Rich Presence. Enable sharing on the Discord page. Avatar display depends on Discord support. Ctrl+Shift+P covers the main window and pauses presence. This local cover does not prevent other applications, system notifications or screen capture from exposing information.
+
+### Sign-in configuration for the app owner
+
+The desktop client uses authorization code with PKCE (S256). Configure Roblox OAuth client `8578836617597781331` with the exact redirect `http://localhost:43819/oauth/callback` and permissions `openid`, `profile` and `user.inventory-item:read`. Enable public-client sign-in where applicable. The callback listens only on IPv4 loopback for up to three minutes. No client secret belongs in a desktop build. If the browser is on another machine or port 43819 is in use, sign-in cannot complete. The user must have access to the registered app.
+
+Windows encrypts saved refresh credentials with the current Windows user's data protection key. Short-lived access tokens stay in memory. The compatibility builds keep OAuth sessions and webhook URLs in memory only. Inventory snapshots, reports and other local history may contain personal data. Keep the app data folder private. Signing in does not guarantee access to all limiteds. Public collectibles provide hold information when available. If only Open Cloud inventory is accessible, TradeLens uses matched assets without assuming they are tradable.
+
+[Roblox OAuth](https://create.roblox.com/docs/cloud/auth/oauth2-overview) · [Inventory API](https://create.roblox.com/docs/cloud/guides/inventory) · [Trading API](https://create.roblox.com/docs/cloud/reference/features/trades)
+
+## v12.1.5 - Window redraw fix
+
+The app redraws visible controls after you switch back to TradeLens, restore a minimized window or reopen it from the tray. The redraw preserves your current tab, wallpaper and selections.
+
 ## v12.1.4 - Plan with held items
 
 Check an [On hold] item in Planner to preview an upgrade or downgrade, alone or alongside available items. Held copies stay out of automatic offers and cannot be imported into Trade Assistant with Use checked items. When the hold expires, refresh to update the selection.
@@ -99,7 +130,7 @@ Exit the previous version through its system tray menu first. The unsigned Windo
 
 ## Your first trade
 
-1. Open **TradeLens** and enter your Roblox username in **Planner**. Your inventory must be public.
+1. Open **Planner** for public username or ID lookup. Optional sign-in is under **Accounts**.
 2. Click **Load inventory**. Leave the boxes unchecked for an automatic suggestion, or check up to four items to build your own offer.
 3. Choose a **Trade type**. For example, check two items and select **Downgrade to 3** to compare three-item bundles.
 4. Open **Trade Assistant** and click **Use checked items**. Add the items you would receive and any Robux, then read the verdict and notes.

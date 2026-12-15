@@ -27,7 +27,7 @@ partial class TradeLens {
   timeline.readout=hover12;
   spans=new[]{"1W","1M","3M","1Y","All"}.Select((v,i)=>Act(home,v,0,0,44,29,()=>{window12=i;Timeline();})).ToArray();
   summaryHome=Act(home,"Daily briefing",0,0,134,32,()=>Insights(0));
-  accountsHome=Act(home,"Accounts",0,0,108,32,()=>Insights(4));
+  accountsHome=Act(home,"Accounts",0,0,108,32,OpenCenter);
   moreHome=Act(home,"View all",0,0,94,30,()=>Switch(false));
   reviewHome=Act(home,"Review trade",0,0,185,42,()=>{
    if(incoming.Length==0){Switch(false);user.Focus();return;}

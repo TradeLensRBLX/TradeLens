@@ -1,22 +1,11 @@
-# TradeLens v12.1.4 - Inventory sync and held items
+## What's new since v12.1.4
 
-## Plan ahead with held items
+- Open the selected item or bundle on **Rolimon's** or **Roblox** directly from Market and Item Search.
+- Connect through **Home → Accounts** to switch between saved Roblox profiles. Inventory permission is optional. Username and ID lookup still work without connecting.
+- Review saved offers in **Trade Viewer**, compare trades and draft counters. The inbox shortcut opens Roblox in your browser. TradeLens cannot read private trades or submit offers.
+- Track inventory changes, holds and price movements in Portfolio and Activity. Explore trade ideas and configure alerts for individual accounts.
+- Press **Ctrl+Shift+P** to cover the main window and pause Discord presence.
 
-- Check held copies in Planner to preview upgrades and downgrades. You can mix held and available items. Previews show a warning until the hold expires.
-- Held copies count toward Value, RAP and inventory totals. Insights > Accounts now shows how many copies are on hold. Automatic offers still use available items only.
+## Install
 
-## Inventory updates
-
-- Planner checks the linked public inventory every minute while visible, when you return after at least 15 seconds since the last check, and when you click Refresh.
-- Add items directly from Market. Manual additions persist per account, and each newly received matching copy replaces one manual addition.
-
-## Desktop fixes
-
-- Trade Assistant uses the available window width and keeps item search inside the selected card. Several other pages now resize with the window.
-- Windows remembers whether webhook monitoring was running. Stop monitoring to keep it off on normal launch.
-
-## Updating
-
-Exit the old version from the Windows system tray before opening **TradeLens-v12.1.4.exe**. Click **Refresh** to update your inventory. If upgrading from v12.1.0, start webhook monitoring once to enable automatic restoration. Each restart establishes a fresh baseline.
-
-The builds are unsigned. [macOS and Linux packages](https://github.com/TradeLensRBLX/TradeLens/blob/v12.1.4/Ports/README.md) are experimental and were tested on Windows only. TradeLens never submits trades.
+Exit the previous version from the system tray first. On Windows, download **TradeLens-v13.0.1.exe** or extract the Windows ZIP. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.

@@ -19,13 +19,14 @@ class PresenceClient {
  Thread worker;
  string pipePrefix;
  public PresenceClient(string prefix="discord-ipc-"){pipePrefix=prefix;}
- public static string Activity(string tab,string stats){
+ public static string Activity(string tab,string stats,string image=null){
   var body=new Dict{{"details",tab},{"type",0}};
+  if(!String.IsNullOrEmpty(image))body.Add("assets",new {large_image=image});
   if(!String.IsNullOrEmpty(stats))body.Add("state",stats);
   return Market.Json().Serialize(body);
  }
- public void Update(string tab,string stats){
-  desired=Activity(tab,stats);
+ public void Update(string tab,string stats,string image=null){
+  desired=Activity(tab,stats,image);
   if(worker!=null||pipePrefix=="test")return;
   status="Connecting to Discord desktop…";
   worker=new Thread(Run){IsBackground=true};worker.Start();
@@ -167,11 +168,13 @@ partial class TradeLens {
  string discordStats="",discordNote="Enter a username or numeric Roblox user ID. This account is separate from Planner and Webhooks.";
  int discordVersion;
  void ClearDiscordAccount(){
+  Hub.discord=0;
   discordVersion++;discordAccount.Clear();loadedAccount=discordStats="";
   discordNote="No account linked. Discord will only show the active tab if sharing is enabled.";
   discordAccount.Enabled=loadDiscord.Enabled=true;UpdatePresence();
  }
  async void LoadDiscordAccount(){
+  Hub.discord=0;
   string raw=discordAccount.Text.Trim();
   if(raw.Length==0){ClearDiscordAccount();return;}
   int token=++discordVersion;
@@ -221,9 +224,9 @@ partial class TradeLens {
 
  void UpdatePresence(){
   string stats=UpdatePreview();
-  if(shareTab.Checked&&!background){
+  if(shareTab.Checked&&!background&&!privacy13){
    if(rpc==null)rpc=new PresenceClient();
-   rpc.Update(activeTab,stats);
+   rpc.Update(activeTab,stats,Hub.avatar&&Link!=null&&Hub.discord==Link.id&&Link.picture!=null&&Link.picture.StartsWith("https://",StringComparison.OrdinalIgnoreCase)?Link.picture:null);
   }else if(rpc!=null){rpc.Stop();rpc=null;}
   UpdateStatus();
  }
