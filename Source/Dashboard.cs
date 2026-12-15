@@ -25,11 +25,7 @@ partial class TradeLens {
  long marketStamp;
  const int MarketTheme=7;
  Item Picked{get{return marketRows.SelectedItem as Item;}}
- static int Score(Item x){
-  int demand=x.d<0||x.d>4?20:10*x.d;
-  int trend=x.t<0||x.t>4?15:new[]{4,0,20,30,10}[x.t];
-  return Math.Max(0,demand+trend+(x.value>0?20:10)+(x.rap>0?10:0)-(x.projected?60:0)-(x.hyped?15:0));
- }
+
  static double? PriceChange(long previous,long now){return previous<=0||now<=0?(double?)null:100.0*(now-previous)/previous;}
  static string Pct(double? v){return v.HasValue?v.Value.ToString("+0.00;-0.00;0.00")+"%":"—";}
  string frameDir{get{return Path.Combine(folder,"prices-v1");}}
@@ -89,7 +85,7 @@ partial class TradeLens {
   Controls.Add(marketPage);marketPage.SendToBack();
   Caption(marketPage,"Market",22,6,140,45,20,ink,true);
   marketNote=Caption(marketPage,"",165,10,790,39,10,muted);
-  Act(marketPage,"Score guide",967,11,141,34,()=>MessageBox.Show("TradeLens score out of 100\n\nDemand contributes 0–40 points (20 if unrated). Trend contributes 0–30 (15 if unknown). Assigned Value adds 20, otherwise 10. Available RAP adds 10. Projected items lose 60 and hyped items lose 15.\n\nThis local rule of thumb does not measure actual sales volume or predict profit. Changes compare the latest two saved price snapshots. Portfolio totals use RAP if Value is missing.","Market guide"));
+  Act(marketPage,"Score guide",967,11,141,34,()=>{scoreFocus=Picked==null?"":Picked.id;Insights(6);});
   var totals=Place(marketPage,new Panel{BackColor=panel},22,58,530,68);
   Caption(totals,"PLANNER INVENTORY",14,4,480,23,9,muted,true);
   portfolioLabel=Caption(totals,"",14,25,508,38,12,ink,true);
@@ -149,7 +145,7 @@ partial class TradeLens {
   return PriceChange(frames[frames.Count-2].Get(x.id,k),k==0?x.value:x.rap);
  }
  void RefreshMarket(){
-  if(marketRows==null||!marketPage.Visible)return;
+  if(marketRows==null||!marketPage.Visible)return;ColorRail();
   string q=marketQuery.Text.Trim().ToLowerInvariant();
   var items=db.Values.Where(Item.Matcher(q));
   int mode=marketView.SelectedIndex;
@@ -195,7 +191,7 @@ partial class TradeLens {
   star.Text="Watch";goalButton.Text="Set as goal";
   if(x==null)return;
   marketPick=x.id;star.Text=stars.Contains(x.id)?"Unwatch":"Watch";goalButton.Text=x.id==goalId?"Clear goal":"Set as goal";
-  scoreLabel.Text="Score "+Score(x)+"/100    •    "+x.Demand+" demand    •    "+x.Trend+(x.projected?"    •    PROJECTED":"")+(x.hyped?"    •    HYPED":"")+"\nValue "+Market.Number(x.value)+"       RAP "+Market.Number(x.rap);
+  scoreLabel.Text="TradeLens Score "+Score(x)+"/100    •    "+x.Demand+" demand    •    "+x.Trend+(x.projected?"    •    PROJECTED":"")+(x.hyped?"    •    HYPED":"")+"\nValue "+Market.Number(x.value)+"       RAP "+Market.Number(x.rap);
   itemPlot.Set(frames.Where(f=>f.prices.ContainsKey(x.id)).Select(f=>new Reading{time=f.time,value=f.Get(x.id,0),rap=f.Get(x.id,1)}).ToArray());
   Scenario();
  }

@@ -80,13 +80,14 @@ partial class TradeLens:Form {
   searchTab=Btn("Item Search",291,16,95,()=>Switch(true));
   assistTab=Btn("Trade Assistant",391,16,118,OpenAssistant);discordTab=Btn("Discord",514,16,73,OpenDiscord);hookTab=Btn("Webhooks",592,16,91,OpenHooks);Btn("Tools",690,16,112,()=>OpenTools(0));
   refresh=Btn("Refresh",810,16,76,()=>RefreshData());
-  Btn("Market",891,16,87,OpenMarket);
+  Btn("Market",891,16,87,()=>{marketQuery.Clear();marketView.SelectedIndex=0;OpenMarket();});
   themeTab=Btn("Themes",983,16,70,OpenThemes);
   Btn("Credits",1058,16,67,()=>{using(var dialog=CreateCredits())dialog.ShowDialog(this);});
+  Btn("Trade Builder",0,0,99,OpenStudio);Btn("Reports",0,0,80,OpenReports);
   planner=new Panel{Bounds=new Rectangle(0,60,ClientSize.Width,ClientSize.Height-60),BackColor=bg,Anchor=wide|AnchorStyles.Bottom};
   catalog=new Panel{Bounds=new Rectangle(0,60,ClientSize.Width,ClientSize.Height-60),BackColor=bg,Anchor=wide|AnchorStyles.Bottom,Visible=false};
   Controls.Add(planner);Controls.Add(catalog);planner.SendToBack();catalog.SendToBack();
-  SetupAssistant();SetupDiscord();SetupHooks();SetupMarket();SetupTools();destination=planner;
+  SetupAssistant();SetupDiscord();SetupHooks();SetupMarket();SetupTools();SetupStudio();SetupReports();destination=planner;
   ShowProfile("",-1);
   Txt("Roblox username",22,264,181,32,13,ink,true);Btn("Accounts",207,264,98,()=>OpenTools(7));
   Btn("Clear checks",312,264,126,ClearChecks);
@@ -119,7 +120,7 @@ partial class TradeLens:Form {
   size=Drop(688,195,new[]{"Automatic"},0);
   rap=Put(new CheckBox{Text="RAP-only targets",Checked=true,ForeColor=ink},895,672,207,35);
   rap.CheckedChanged+=(s,e)=>Plan();
-  destination=null;Plan();SetupThemes();SetupTray();SetupInputs();StartExtras();Shown+=(s,e)=>RefreshData();
+  destination=null;Plan();SetupThemes();SetupTray();SetupInputs();SetupRail();StartExtras();Shown+=(s,e)=>RefreshData();
  }
  Form CreateCredits(){
   var dialog=new Form{Text="TradeLens  /  Credits",Icon=Icon,StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,ShowInTaskbar=false,MaximizeBox=false,MinimizeBox=false,BackColor=bg,ClientSize=new Size(450,210),AutoScaleMode=AutoScaleMode.None};
@@ -165,7 +166,7 @@ partial class TradeLens:Form {
    if(real.Count==0&&File.Exists(offlineCatalog))try{real=ReadPrices(File.ReadAllText(offlineCatalog),offlineCatalog!=cache);info="Offline cache   ·   "+File.GetLastWriteTime(offlineCatalog).ToString("g");if(!sample){CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(offlineCatalog)).ToUnixTimeSeconds());ResetItems();}}catch{}
    if(real.Count==0&&!sample){LimitedIndex.FillSearch(real,unpriced);FilterResults();}
    Notice(ex.Message+(real.Count==0?" Offline item names only.":" Prices unchanged."),true);
-  }finally{busy=false;State();}
+  }finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
  }
  void Import(){
   using(var f=new OpenFileDialog{Filter="Catalog JSON|*.json;*.txt|All files|*.*"}){
@@ -181,13 +182,12 @@ partial class TradeLens:Form {
   string name=user.Text.Trim().TrimStart('@');
   busy=true;State();Notice("Reading public collectibles…");
   try{
-   var api=new Api();try{await api.Load(name,Api.Request);}catch{if(api.uid>0){currentUser=name;currentUid=api.uid;ShowProfile(name,api.uid);}throw;}
-   RememberAccount(name);SaveReading(api);currentUser=name;currentUid=api.uid;ShowProfile(name,api.uid);
+   var api=new Api();await api.Load(name,Api.Request);
    var matches=api.ids.Where(db.ContainsKey).Select(id=>db[id]).ToList();
-   if(matches.Count>0){owned=matches;FillBag();}
+   if(matches.Count>0){RememberAccount(name);SaveReading(api);CachePlayer(name,api.uid,api.ids);currentUser=name;currentUid=api.uid;ShowProfile(name,api.uid);owned=matches;FillBag();Alert12("Planner loaded "+name+"   /   "+matches.Count+" copies");}
    Notice(matches.Count+" matched   ·   "+(api.ids.Count-matches.Count)+" outside catalog   ·   "+api.held+" on hold"+(matches.Count==0?". List unchanged.":""));
   }catch(Exception ex){Notice(ex.Message,true);}
-  finally{busy=false;State();}
+  finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
  }
  void ResetItems(){
   var checks=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>((Item)r.Tag)).Where(x=>real.ContainsKey(x.id)&&!sample&&!db.ContainsKey("0")).Select(x=>x.id).ToList();owned.Clear();if(sample)ClearSearch();
@@ -205,7 +205,7 @@ partial class TradeLens:Form {
    Notice("Enter a public Roblox username or use Item Search.");
   }
   ReloadAssistant();FilterResults();ShowProfile(sample?"Demo":currentUser,sample?0:currentUid);State();FillBag();if(!sample&&checks.Count>0){filling=true;foreach(DataGridViewRow row in bag.Rows)if(checks.Remove(((Item)row.Tag).id))row.Cells[0].Value=true;filling=false;Plan();}
-  RestoreDraft();if(toolsPage.Visible){db.TryGetValue(extra.query??"",out focusItem);focusItem=focusItem??db.Values.FirstOrDefault();SelectTool(toolIndex);}if(marketPage.Visible){LoadFrames();RefreshMarket();}
+  RestoreDraft();NotifyFrames();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);ColorRail();partnerSerial++;partnerPool.Clear();partnerName="";partnerId=0;partnerBtn12.Enabled=true;if(studio.Visible)List12();if(reports12.Visible)DisplayReport();if(toolsPage.Visible){db.TryGetValue(extra.query??"",out focusItem);focusItem=focusItem??db.Values.FirstOrDefault();SelectTool(toolIndex);}if(marketPage.Visible){LoadFrames();RefreshMarket();}
  }
  void Save(){
   if(!sample&&db.Count>0)try{Directory.CreateDirectory(folder);File.WriteAllLines(saved,owned.Select(x=>x.id));}catch{Notice("Selection could not be saved.",true);}
@@ -218,6 +218,7 @@ partial class TradeLens:Form {
   string name=(item.projected?"⚠ ":item.hyped?"↑ ":"")+item.name;
   string v=Market.Number(item.value),r=Market.Number(item.rap);
   int i=grid==bag?grid.Rows.Add(false,Thumbs.blank,name,v,r):grid.Rows.Add(name,v,r,item.Demand,item.Trend);
+  if(grid==bag&&Locked(item)){grid.Rows[i].Cells[0].ReadOnly=true;grid.Rows[i].Cells["Limited"].Value="[Locked] "+item.name;}
   grid.Rows[i].Tag=item;if(grid==bag&&sample)grid.Rows[i].Cells[1].Value=Thumbs.Sample(item.id);
   grid.Rows[i].Cells["Limited"].ToolTipText=item.name+(item.projected?"  • Projected":"")+(item.hyped?"  • Hyped":"");
   if(item.projected)grid.Rows[i].DefaultCellStyle.ForeColor=themes[1][8];
@@ -247,8 +248,8 @@ partial class TradeLens:Form {
  void Plan(){
   if(filling)return;
   var selected=bag.Rows.Cast<DataGridViewRow>().Where(r=>true.Equals(r.Cells[0].Value)).Select(r=>(Item)r.Tag).ToList();
-  UpdateTradeTypes(selected.Count);
-  count.Text=owned.Count+" items    "+Market.Totals(owned);
+  selected.RemoveAll(Locked);UpdateTradeTypes(selected.Count);
+  ColorRail();count.Text=owned.Count+" items    "+Market.Totals(owned);
   give.Rows.Clear();targets.Rows.Clear();giveTotals.Text="";summary.Text="";
   if(owned.Count==0||selected.Count>4){
    action.Text=owned.Count==0?"Find your next trade":"Choose up to four items";
@@ -256,7 +257,8 @@ partial class TradeLens:Form {
   }
   bool manual=selected.Count>0;
   int receive=ReturnCount();
-  var m=new Market(manual?selected:owned,db.Values,Percent(spread),Percent(gap),rap.Checked,receive,manual);
+  if(!manual&&!Unlocked().Any()){action.Text="All items locked";detail.Text="Unlock an item in Trade Builder.";return;}
+  var m=new Market(manual?selected:Unlocked().ToList(),db.Values.Where(x=>!Blocked(x)),Percent(spread),Percent(gap),rap.Checked,receive,manual);
   bool up=m.upgrade;size.Enabled=manual?selected.Count<4:!up;
   action.Text=(manual?"Manual":"Automatic")+"   /   "+(up?"Upgrade "+m.give.Length+" items into one":"Downgrade "+m.give.Length+" into "+(receive==0?"2–4":receive.ToString()));
   detail.Text=m.give.Any(x=>x.projected)?"Projected item in your offer. Check recent sales.":manual?"Using only the checked copies. Clear checks to return to your chart.":up?"Four items fit your similarity range.":"No matching group of four. Offering your highest-priced item.";

@@ -57,7 +57,7 @@ partial class TradeLens {
   var series=profile==null?null:profile.Series;int rangeIndex=profile==null?4:profile.RangeIndex;
   if(profile!=null){planner.Controls.Remove(profile);profile.Dispose();}
   profile=new ProfileView(name,uid,HistoryPath(uid));
-  profile.RestoreGraph(rangeIndex,series);
+  profile.refreshed=()=>{if(!IsDisposed&&home!=null)Timeline();};profile.RestoreGraph(rangeIndex,series);
   profile.SetBounds(22,3,planner.ClientSize.Width-44,190);profile.Anchor=wide;
   planner.Controls.Add(profile);profile.SetPalette(themes[1]);profile.Start();
  }
@@ -72,7 +72,7 @@ partial class TradeLens {
   }catch{}
  }
 }
-class ProfileView:UserControl {
+partial class ProfileView:UserControl {
  long uid;string file;PictureBox avatar;Label stats,note,hover,dates;
  Plot graph;List<Reading> data=new List<Reading>();Button[] periods=new Button[5];int period=4;
  Color ink=Color.WhiteSmoke,sub=Color.LightSteelBlue,card=Color.FromArgb(30,32,36),mint=Color.FromArgb(119,185,255);
@@ -108,7 +108,7 @@ class ProfileView:UserControl {
 
  }
  async void GetAvatar(){
-  try{var img=await Thumbs.Avatar(uid);if(IsDisposed)img.Dispose();else avatar.Image=img;}
+  try{var img=await Thumbs.Avatar(uid);if(IsDisposed)img.Dispose();else {avatar.Image=img;if(refreshed!=null)refreshed();}}
   catch{if(!IsDisposed)avatar.Image=Thumbs.blank;}
  }
  public async void Start(){
@@ -125,7 +125,7 @@ class ProfileView:UserControl {
    var raw=await Api.Request("https://www.rolimons.com/history/"+uid,null);
    var incoming=await Task.Run(()=>Reading.Parse(raw));if(IsDisposed)return;
    if(incoming.Count==0)throw new Exception();
-   data=Reading.Merge(incoming.Concat(data));Render();
+   data=Reading.Merge(incoming.Concat(data));Render();if(refreshed!=null)refreshed();
    note.Text="Rolimon’s and saved snapshots. Counts use the right axis.";
    try{Reading.Store(file,data);}catch{note.Text+=" Unable to save locally.";}
   }catch{
@@ -156,7 +156,7 @@ class ProfileView:UserControl {
  }
 }
 class Plot:Control {
- public bool itemMode;public Label readout;public bool[] enabled={true,true,false};
+ public bool zoomY;public bool itemMode;public Label readout;public bool[] enabled={true,true,false};
  public static Color[] colors={Color.FromArgb(101,203,255),Color.FromArgb(149,222,92),Color.FromArgb(255,197,109)};
  Reading[] points=new Reading[0];int focus=-1;
  public Color[] lines=colors;public Color axis=Color.LightSteelBlue,grid=Color.Gray;
@@ -178,14 +178,16 @@ class Plot:Control {
  protected override void OnMouseLeave(EventArgs e){focus=-1;ShowPoint();Invalidate();}
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-  if(points.Length==0||!enabled.Any(x=>x)){TextRenderer.DrawText(g,points.Length==0?(itemMode?"No local price history":"No readings in this range"):"Choose a series above",Font,ClientRectangle,axis,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
+  if(points.Length==0||!enabled.Any(x=>x)){TextRenderer.DrawText(g,points.Length==0?(zoomY?"Load a public account or expand the date range":itemMode?"No local price history":"No readings in this range"):"Choose a series above",Font,ClientRectangle,axis,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
   double max=Math.Max(1,points.Max(p=>Math.Max(enabled[0]?p.value:0,enabled[1]?p.rap:0)))*1.09;
+  double floor=0;
+  if(zoomY){var vals=points.SelectMany(t=>new[]{t.value,t.rap}).Where(v=>v>=0).ToArray();if(vals.Length>0){double pad=Math.Max(1,Math.Max(vals.Max()*.015,(vals.Max()-vals.Min())*.12));floor=Math.Max(0,vals.Min()-pad);max=vals.Max()+pad;}}
   double count=Math.Max(4,Math.Ceiling(points.Max(p=>p.count)/4.0)*4);
   using(var axisBrush=new SolidBrush(axis))using(var countBrush=new SolidBrush(lines[2]))using(var line=new Pen(grid)){
    for(int i=0;i<=4;i++){
     float y=Height-24-(Height-34)*i/4f;
     g.DrawLine(line,75,y,Width-55,y);
-    if(enabled[0]||enabled[1])g.DrawString((max*i/4).ToString("N0"),Font,axisBrush,5,y-9);
+    if(enabled[0]||enabled[1])g.DrawString((floor+(max-floor)*i/4).ToString("N0"),Font,axisBrush,5,y-9);
     if(enabled[2])g.DrawString((count*i/4).ToString("N0"),Font,countBrush,Width-50,y-9);
    }
    float last=-100;
@@ -194,12 +196,12 @@ class Plot:Control {
   if(focus>=0)g.DrawLine(Pens.LightSlateGray,X(points[focus]),20,X(points[focus]),Height-24);
   for(int k=0;k<3;k++)if(enabled[k]){
    using(var pen=new Pen(lines[k],k==0?3:1.8f))using(var brush=new SolidBrush(lines[k])){
-    if(k==1)pen.DashStyle=DashStyle.Dash;
+    if(k==1&&!zoomY)pen.DashStyle=DashStyle.Dash;
     PointF? prev=null;
     for(int i=0;i<points.Length;i++){
      var p=points[i];long v=k==0?p.value:k==1?p.rap:p.count;
      if(v<0){prev=null;continue;}
-     var pt=new PointF(X(p),Height-24-(float)(v/(k==2?count:max)*(Height-34)));
+     var pt=new PointF(X(p),Height-24-(float)((k==2?v/count:(v-floor)/(max-floor))*(Height-34)));
      if(prev.HasValue)g.DrawLine(pen,prev.Value,pt);
      if(!prev.HasValue||i==focus||i==points.Length-1)g.FillEllipse(brush,pt.X-4,pt.Y-4,8,8);
      prev=pt;
@@ -208,3 +210,4 @@ class Plot:Control {
   }
  }
 }
+

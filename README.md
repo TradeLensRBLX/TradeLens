@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> **Looking for the Windows app?** Open the [latest TradeLens release](https://github.com/systxm32/TradeLens/releases/latest) and download the **.exe** under **Assets**. The source code ZIP is for developers.
+> **[Download TradeLens](https://github.com/TradeLensRBLX/TradeLens/releases/latest)** under **Assets**. Windows users can open the unsigned EXE or extract the Windows ZIP. Experimental [macOS and Linux packages](Ports/README.md) require Wine or Mono respectively.
 
 > [!CAUTION]
 > TradeLens never needs your Roblox password or browser cookies. Keep your Discord webhook URL private. Anyone with that URL can post to your channel.
@@ -15,8 +15,8 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/systxm32/TradeLens/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/systxm32/TradeLens?label=release&amp;color=8957e5"></a>
-  <a href="https://github.com/systxm32/TradeLens/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/systxm32/TradeLens/total?color=2ea043"></a>
+  <a href="https://github.com/TradeLensRBLX/TradeLens/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TradeLensRBLX/TradeLens?label=release&amp;color=8957e5"></a>
+  <a href="https://github.com/TradeLensRBLX/TradeLens/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/TradeLensRBLX/TradeLens/total?color=2ea043"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4">
   <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-7755cc">
   <a href="https://discord.gg/D6SyGsvt9U"><img alt="Join our Discord" src="https://img.shields.io/badge/Discord-Join%20us-5865f2?logo=discord&amp;logoColor=white"></a>
@@ -27,12 +27,49 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/systxm32/TradeLens/releases/latest">Download TradeLens</a></strong>
+  <strong><a href="https://github.com/TradeLensRBLX/TradeLens/releases/latest">Download TradeLens</a></strong>
   &nbsp; · &nbsp; <a href="#your-first-trade">Getting started</a>
   &nbsp; · &nbsp; <a href="https://discord.gg/D6SyGsvt9U">Join our community server!</a>
 </p>
 
 ---
+
+## v12.0.1
+
+[Release notes](CHANGELOG.md) · [Mac and Linux setup](Ports/README.md)
+
+
+- Market opens All items and clears the previous search, even after using Watchlist. Saved stars are preserved.
+
+## TradeLens v12.0
+
+![TradeLens dashboard with test data](assets/dashboard.png)
+
+## New dashboard
+
+- Home shows Planner totals, account history, top movers, a milestone and a trade to review. Select the RAP or Value heading to change the movers metric. The chart uses account history, while totals reflect the current Planner including manual edits and excluding holds.
+- Use the sidebar in wide windows or the top tabs in compact windows. Press Ctrl + K to search. Open Insights for the analysis tools.
+
+## Trading tools
+
+- Trade Builder generates offers using up to four outgoing copies. Analyze a public partner, lock outgoing items, block targets or generate counteroffers. Large inventories are sampled. Partner scans check up to 35 targets and 20 candidate copies per target.
+- Inventory optimizer recommends a group of four similar items or a downgrade candidate. Select a row to apply it to Planner.
+- Dream item tracks a goal against your Planner and opens the target in Builder.
+- Trade simulator supports consecutive item-only swaps and 20 undo steps. Copy Planner first, build each draft in Assistant, then apply it in Simulator.
+- Overpay calculator estimates a target from the item counts, demand, trend, hype and available prices. Adjust the percentage to try a different target.
+- Trade autopsy compares completed journal entries at saved and current prices. Mark completion manually through Trade Assistant and Compare.
+
+## Market and accounts
+
+- TradeLens Score weights demand at 25%, RAP stability at 20%, trend at 20%, seven-day sales at 15%, RAP versus Value at 10% and projection risk at 10%. Only available factors contribute. Three snapshots unlock stability. Check an item under Deals & sales to add volume during this session. Projected items cap at 25 and sparse data caps at 50 when less than 25% of weights are available. Scores and premiums are estimates.
+- Daily briefing shows inventory risks and market movement relative to the last reading before today, falling back to the preceding snapshot. Heatmap shows the 30 largest recorded moves. Refresh at least 90 seconds apart to collect snapshots.
+- Accounts stores up to 25 public inventory snapshots for switching and combined totals. Counts can overlap after transfers. Refresh each account for a current inventory. Discord and webhook accounts remain separate.
+- Notifications stores up to 100 local events. Refresh checks assigned value changes and RAP moves of at least 2% for up to 500 watched and owned IDs. Running monitor events also appear here.
+- Reports exports inventory showcases and Trader Wrapped cards, with a trading coach based on completed journal entries across accounts. Identity is hidden by default.
+
+## Upgrading
+
+Exit the previous version through its system tray menu first. The unsigned Windows app uses .NET Framework 4.8 and the existing local TradeLens settings. Reconfigure any optional Windows sign-in launch path after moving the executable. TradeLens never sends trades.
 
 ## Your first trade
 
@@ -77,7 +114,7 @@ Choose **Tools** and use the search box at the top right to select an item.
 | Compare items | Compare up to eight items and see how repeating the median local RAP change would affect each price. |
 | Heatmap | Open any of the 30 largest observed RAP or Value moves in Market. Drag the divider in Market to adjust the chart. |
 | Portfolio | Review concentration, profile changes, and a hypothetical path toward your goal. |
-| Practice trades | Copy Planner or add items manually. Simulate an item-only Assistant trade without changing your Planner or Roblox account. |
+| Trade simulator | Copy Planner or add items manually. Simulate an item-only Assistant trade without changing your Planner or Roblox account. |
 | Alert settings | Add target crossings, milestones, daily summaries, Windows notifications, separate webhook destinations, and card colors. |
 | Accounts & app | Switch saved accounts, choose a background, set optional Windows sign-in behavior, or check for releases. |
 
@@ -87,7 +124,7 @@ Trade ads show requests, not completed sales. Pricing and activity depend on pub
 
 Select **Watch** in Market or Item Search. Open **Webhooks** and enable **Include watchlist price changes** before starting your monitor to receive alerts for watched items.
 
-Market compares the two most recent local catalog snapshots. To start a chart, refresh the catalog again after 90 seconds. Background monitoring also records snapshots. Refresh the open catalog to see newer readings. Imported prices stay separate. The TradeLens score is a local heuristic based on demand, trend, available pricing, and risk flags. Open **Score guide** for the formula.
+Market compares the two most recent local catalog snapshots. To start a chart, refresh the catalog again after 90 seconds. Background monitoring also records snapshots. Refresh the open catalog to see newer readings. Imported prices stay separate. The TradeLens score is a local heuristic based on demand, trend, available pricing, and risk flags. Open **Score guide** for the breakdown.
 
 In Trade Assistant, choose a target gain percentage to see how much more you need. Click **Save offer**, then **Compare** to see original and current differences. Mark completed trades manually. TradeLens never submits offers.
 

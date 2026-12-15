@@ -187,6 +187,7 @@ partial class TradeLens {
    bool first=!state.ready;
    var events=state.Scan(api.all,prices,rises.Checked,falls.Checked,departures.Checked);
    if(notifyStars.Checked)state.AddWatched(events,stars,prices,rises.Checked,falls.Checked);
+   foreach(var ev in events)Alert12("Monitor "+api.uid+"   "+ev.title+"   "+ev.metric+"   "+Num(ev.oldValue)+" to "+Num(ev.newValue));if(events.Count>0)SaveInputs();
    ExtraAlerts(state,api.all,prices,api.uid,DateTime.Now);
    if(extra.desktop&&events.Count>0)Desktop("TradeLens • "+events.Count+" changes",String.Join(" | ",events.Take(3).Select(a=>a.title+" "+a.metric+" "+Num(a.oldValue)+" → "+Num(a.newValue))));
    foreach(var route in events.GroupBy(c=>c.metric=="Copies"&&extra.exitUrl!=""?extra.exitUrl:hookUrl.Text.Trim()))

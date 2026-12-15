@@ -101,11 +101,13 @@ partial class TradeLens {
   Note("Manually completed   "+done.Length+"    •    Combined saved difference   "+Evaluation.Signed(done.Sum(o=>o.received-o.cost)),235,462,630);
   toolFoot.Text="Review labels use score, trend, duplicate copies and concentration. They are suggestions, not trade offers.";
  }
+ void Backup12(){extra.undo12=new[]{extra.practice}.Concat(extra.undo12).Take(20).ToArray();}
+ bool Undo12(){if(extra.undo12.Length==0)return false;extra.practice=extra.undo12[0];extra.undo12=extra.undo12.Skip(1).ToArray();return true;}
  bool PracticeSwap(){
   var inventory=extra.practice.ToList();var a=halves[0].Filled;var b=halves[1].Filled;
   if(a.Length==0||b.Length==0||halves.Any(h=>h.Cash!=0||h.usd.Value!=0))return false;
   foreach(var x in a)if(!inventory.Remove(x.id))return false;
-  inventory.AddRange(b.Select(x=>x.id));extra.practice=inventory.ToArray();return true;
+  Backup12();inventory.AddRange(b.Select(x=>x.id));extra.practice=inventory.ToArray();return true;
  }
  void Practice(){
   var table=Sheet(96,235,"Item","Copies","Value","RAP","Total");
@@ -118,12 +120,13 @@ partial class TradeLens {
    }
    label.Text="Practice only   •   "+extra.practice.Length+" copies   •   Estimated "+Num(extra.practice.Where(db.ContainsKey).Sum(k=>db[k].Price));
   };
-  Do("Add one copy",16,48,167,()=>{extra.practice=extra.practice.Concat(new[]{focusItem.id}).ToArray();update();});
-  Do("Remove one",196,48,154,()=>{if(table.CurrentRow!=null){var a=extra.practice.ToList();a.Remove(((Item)table.CurrentRow.Tag).id);extra.practice=a.ToArray();update();}});
-  Do("Copy Planner",365,48,173,()=>{if(extra.practice.Length==0||MessageBox.Show("Replace your practice items with a copy of Planner?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){extra.practice=owned.Select(x=>x.id).ToArray();update();}});
-  Do("Reset practice",552,48,168,()=>{if(MessageBox.Show("Clear practice items?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){extra.practice=new string[0];update();}});
+  Do("Add one copy",16,48,167,()=>{Backup12();extra.practice=extra.practice.Concat(new[]{focusItem.id}).ToArray();update();});
+  Do("Remove one",196,48,154,()=>{if(table.CurrentRow!=null){Backup12();var a=extra.practice.ToList();a.Remove(((Item)table.CurrentRow.Tag).id);extra.practice=a.ToArray();update();}});
+  Do("Copy Planner",365,48,173,()=>{if(extra.practice.Length==0||MessageBox.Show("Replace your practice items with a copy of Planner?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){Backup12();extra.practice=owned.Select(x=>x.id).ToArray();update();}});
+  Do("Reset practice",552,48,168,()=>{if(MessageBox.Show("Clear practice items?","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){Backup12();extra.practice=new string[0];update();}});
+  Do("Undo",734,48,141,()=>{note.Text=Undo12()?"Previous simulation restored.":"No changes to undo.";update();});
   Do("Build a trade",16,414,167,OpenAssistant);
-  Do("Apply Assistant trade",197,414,222,()=>{note.Text=PracticeSwap()?"Simulated swap applied. Planner is unchanged.":"Include items on both sides, remove currency, and check that you have every outgoing copy.";update();});
+  Do("Apply Assistant trade",197,414,222,()=>{long before=extra.practice.Where(db.ContainsKey).Sum(k=>db[k].Price);note.Text=PracticeSwap()?"Swap applied   /   "+Evaluation.Signed(extra.practice.Where(db.ContainsKey).Sum(k=>db[k].Price)-before)+" estimated. Planner is unchanged.":"Include items on both sides, remove currency, and check that you have every outgoing copy.";update();});
   Note("Give   "+String.Join(", ",halves[0].Filled.Select(x=>x.name))+"\nGet     "+String.Join(", ",halves[1].Filled.Select(x=>x.name)),16,455,845,63);
   update();toolFoot.Text="No Roblox action is performed. Your practice inventory is saved separately.";
  }

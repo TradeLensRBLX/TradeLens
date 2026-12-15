@@ -10,6 +10,8 @@ using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 
 class ExtraSettings {
+ public Account12[] players=new Account12[0];public string[] inbox=new string[0];public int unread;public long seen;public string[][] undo12=new string[0][];
+ public string[] locked=new string[0],banned=new string[0];public string partner="",builderQuery="";public int strategy,reportRange;
  public int split=0;public string[] accounts=new string[0],practice=new string[0],compare=new string[0];
  public string wallpaper="",exitUrl="",reportUrl="",signature="TradeLens",icon="",summaryKey="",query="",milestones="10000, 50000, 100000, 1000000";
  public bool daily,desktop,celebrate,autoCheck,autoMonitor;
@@ -52,7 +54,7 @@ partial class TradeLens {
  ExtraSettings extra=new ExtraSettings();
  Panel toolsPage,desk;Button[] toolNav;Label toolInfo,toolFoot;int toolIndex,toolVersion;
  TextBox toolQuery;ListBox suggestions;Item focusItem;
- string[] sections={"Trade finder","Deals & sales","Compare items","Heatmap","Portfolio","Practice trades","Alert settings","Accounts & app"};
+ string[] sections={"Trade finder","Deals & sales","Compare items","Heatmap","Portfolio","Trade simulator","Alert settings","Accounts & app"};
  List<TradeAd> ads;DateTime adTime;
  void SetupTools(){
   toolsPage=new Panel{Bounds=planner.Bounds,Visible=false,Anchor=wide|AnchorStyles.Bottom,BackColor=bg};
@@ -61,7 +63,7 @@ partial class TradeLens {
   toolNav=new Button[sections.Length];
   for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,61+47*i,176,40,()=>SelectTool(k));}
   source=Caption(toolsPage,"",22,449,175,78,9,muted);
-  Caption(toolsPage,"TradeLens   /   v11.0.2",22,532,175,38,10,muted,true);
+  Caption(toolsPage,"TradeLens   /   v12.0.1",22,532,175,38,10,muted,true);
   desk=Place(toolsPage,new Panel{BackColor=panel},212,61,896,527);desk.Anchor=wide;
   toolInfo=Caption(toolsPage,"",212,5,475,45,15,ink,true);
   toolQuery=Place(toolsPage,new TextBox{BackColor=tile,ForeColor=ink,Font=new Font("Segoe UI",11),BorderStyle=BorderStyle.FixedSingle},693,14,415,32);
@@ -93,7 +95,7 @@ partial class TradeLens {
   SelectTool(page);
  }
  void SelectTool(int page){
-  toolIndex=page;toolVersion++;suggestions.Hide();
+  toolIndex=page;ColorRail();toolVersion++;suggestions.Hide();
   while(desk.Controls.Count>0)desk.Controls[0].Dispose();
   toolInfo.Text=sections[page];toolFoot.Text="Search by item name, acronym or ID at the top right.";
   toolQuery.Visible=page<3||page==5||page==6;
@@ -132,7 +134,7 @@ partial class TradeLens {
   grid.CurrentCellChanged+=(s,e)=>{var a=pick();if(a!=null)detail.Text="You get   "+names(a.give)+(a.offeredCash>0?" + "+Num(a.offeredCash)+" R$":"")+"\nYou give   "+names(a.take)+(a.askedCash>0?" + "+Num(a.askedCash)+" R$":"")+(a.tags!=""?"   •   "+a.tags:"");};
   Action render=()=>{
    grid.Rows.Clear();if(ads==null)return;
-   var rows=ads.Where(a=>a.uid!=currentUid&&(filter.SelectedIndex==0?a.Match(owned):filter.SelectedIndex==1?a.give.Contains(item.id):filter.SelectedIndex==2?a.take.Contains(item.id):true)).OrderByDescending(a=>a.Match(owned)).ThenByDescending(gain);
+   var rows=ads.Where(a=>a.uid!=currentUid&&!a.give.Any(id=>extra.banned.Contains(id))&&!a.take.Any(id=>extra.locked.Contains(id))&&(filter.SelectedIndex==0?a.Match(owned):filter.SelectedIndex==1?a.give.Contains(item.id):filter.SelectedIndex==2?a.take.Contains(item.id):true)).OrderByDescending(a=>a.Match(owned)).ThenByDescending(gain);
    foreach(var a in rows){
     var delta=gain(a);int i=grid.Rows.Add(a.name,names(a.give),names(a.take),delta.HasValue?Evaluation.Signed(delta.Value):"—",a.Match(owned)?"Match":"Check",DateTimeOffset.FromUnixTimeSeconds(a.stamp).LocalDateTime.ToString("g"));grid.Rows[i].Tag=a;
    }
@@ -185,6 +187,7 @@ partial class TradeLens {
      if(version!=toolVersion||IsDisposed)return;
      if(!x.id.StartsWith("b:"))try{vol=Volume(await Api.Request("https://economy.roblox.com/v1/assets/"+x.id+"/resale-data",null),DateTime.UtcNow);}catch{}
      if(version!=toolVersion||IsDisposed)return;
+     if(vol>=0)volumes[x.id]=vol;
      var delta=PriceChange(x.Price,price);bool deal=delta.HasValue&&delta.Value<=-(double)min.Value&&!x.projected;
      if(deal)deals++;
      int i=grid.Rows.Add(x.name,Market.Number(price),Market.Number(x.value),Market.Number(x.rap),Pct(delta),vol<0?"—":Num(vol),vol<0?"Unknown":vol>=70?"High":vol>=7?"Medium":"Low");

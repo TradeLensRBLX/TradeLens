@@ -123,7 +123,9 @@ partial class TradeLens {
   premium=Place(box,new NumericUpDown{Minimum=0,Maximum=100,Value=5,Font=new Font("Segoe UI",10)},108,206,60,28);premium.Anchor=low;
   targetPrice=Caption(box,"",175,199,453,36,10,mint,true);targetPrice.Anchor=low;
   premium.ValueChanged+=(s,e)=>EvaluateTrade();
-  journalStatus=Caption(box,"Right-click a slot to remove an item.",14,241,340,33,9,muted);journalStatus.Anchor=low;
+  Act(box,"Counter",14,241,117,33,()=>{OpenStudio();Counter12();}).Anchor=low;
+  Act(box,"Overpay",137,241,100,33,()=>Insights(7)).Anchor=low;
+  journalStatus=Caption(box,"",242,241,117,33,9,muted);journalStatus.Anchor=low;
   Act(box,"Save offer",363,241,118,33,()=>SaveOffer()).Anchor=low;
   Act(box,"Compare",490,241,138,33,JournalDialog).Anchor=low;
   picker=Place(assistant,new Panel{BackColor=tile,Visible=false},22,54,518,424);
@@ -217,6 +219,7 @@ partial class TradeLens {
   difference.ForeColor=verdict.ForeColor;difference.Text=e.verdict=="Incomplete"?"":Evaluation.Signed(e.delta)+"   ("+((double)e.delta/e.cost).ToString("+0.00%;-0.00%;0.00%")+")";
   if(e.verdict=="Incomplete")e.notes.Add("Choose at least one item on each side. Click a row in My inventory to add it to You Give.");
   if(a.usd.Value+b.usd.Value>0)e.notes.Add("Manual USD difference  "+(b.usd.Value-a.usd.Value).ToString("+$#,0.00;-$#,0.00;$0.00")+". Excluded from estimated value.");
+  if(a.Filled.Any(Locked)||b.Filled.Any(Blocked))e.notes.Insert(0,"Manual draft includes a locked outgoing item or blocked target.");
   reasons.Text=String.Join("\r\n\r\n",e.notes.Select(line=>"•  "+line));
  }
 }

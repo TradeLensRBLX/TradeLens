@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+umask 077
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+base="$(cd "$(dirname "$0")/../Resources" && pwd -P)"
+notice() {
+  /usr/bin/osascript -e "display alert \"TradeLens\" message \"$1\" as warning" >/dev/null
+}
+wine=""
+for root in /Applications "$HOME/Applications"; do
+  for app in "Wine Stable" "Wine Devel" "Wine Staging" "Wine"; do
+    for binary in wine wine64; do
+      path="$root/$app.app/Contents/Resources/wine/bin/$binary"
+      if [ -x "$path" ]; then wine="$path"; break 3; fi
+    done
+  done
+done
+if [ -z "$wine" ]; then wine="$(command -v wine || command -v wine64 || true)"; fi
+if [ -z "$wine" ]; then
+  notice "Install Wine for macOS in Applications first. See the README included with TradeLens."
+  exit 1
+fi
+export PATH="$(dirname "$wine"):$PATH"
+export WINEPREFIX="$HOME/Library/Application Support/TradeLens/Wine"
+mkdir -p "$WINEPREFIX"
+cd "$base"
+if ! "$wine" "$base/TradeLens.exe"; then
+  notice "TradeLens could not start. Check Wine and Wine Mono in the TradeLens prefix. See README.txt."
+  exit 1
+fi

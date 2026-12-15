@@ -28,6 +28,7 @@ partial class TradeLens {
     byte[] bytes=ProtectedData.Unprotect(File.ReadAllBytes(inputFile),null,DataProtectionScope.CurrentUser);
     var data=Market.Json().Deserialize<SavedInputs>(Encoding.UTF8.GetString(bytes));
     extra=data.tools??new ExtraSettings();journal=(data.offers??new SavedOffer[0]).ToList();inputs=data;pendingInputs=true;
+    partner12.Text=extra.partner;strategy12.SelectedIndex=extra.strategy;query12.Text=extra.builderQuery;reportRange.SelectedIndex=extra.reportRange;
     stars=new System.Collections.Generic.HashSet<string>(data.watched??new string[0]);goalId=data.goal;marketQuery.Text=data.marketSearch;marketPick=data.marketSelection;
     marketView.SelectedIndex=data.marketMode;metric.SelectedIndex=data.marketMetric;notifyStars.Checked=data.notifyStars;change.Value=data.scenario;premium.Value=data.premiumGoal;
     filter.Text=data.pickerQuery;user.Text=data.planner;discordAccount.Text=data.discord;hookUrl.Text=data.webhook;watchId.Text=data.monitor;
@@ -65,7 +66,7 @@ partial class TradeLens {
   }
   var wanted=(inputs.checks??new string[0]).ToList();
   filling=true;
-  foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=wanted.Remove(((Item)row.Tag).id);
+  foreach(DataGridViewRow row in bag.Rows)row.Cells[0].Value=!Locked((Item)row.Tag)&&wanted.Remove(((Item)row.Tag).id);
   filling=false;Plan();
   int index=Array.IndexOf(options,inputs.returns);
   if(index>=0)size.SelectedIndex=index;
@@ -76,7 +77,7 @@ partial class TradeLens {
  void SaveInputs(){
   if(sample||IsDisposed)return;
   try{
-   var d=inputs;d.tools=extra;d.offers=journal.ToArray();
+   extra.builderQuery=query12.Text;extra.reportRange=reportRange.SelectedIndex;var d=inputs;d.tools=extra;d.offers=journal.ToArray();
    d.watched=stars.ToArray();d.goal=goalId;d.marketSearch=marketQuery.Text;d.marketSelection=marketPick;
    d.marketMode=marketView.SelectedIndex;d.marketMetric=metric.SelectedIndex;d.notifyStars=notifyStars.Checked;d.scenario=change.Value;d.premiumGoal=premium.Value;
    d.pickerQuery=filter.Text;d.planner=user.Text;d.discord=discordAccount.Text;d.webhook=hookUrl.Text;d.monitor=watchId.Text;

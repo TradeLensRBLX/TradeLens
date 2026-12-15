@@ -1,3 +1,35 @@
+## v12.0.1
+
+- Market opens All items and clears the previous search, even after using Watchlist. Saved stars are preserved.
+
+ TradeLens v12.0
+
+ New dashboard
+
+- Home shows Planner totals, account history, top movers, a milestone and a trade to review. Select the RAP or Value heading to change the movers metric. The chart uses account history, while totals reflect the current Planner including manual edits and excluding holds.
+- Use the sidebar in wide windows or the top tabs in compact windows. Press Ctrl + K to search. Open Insights for the analysis tools.
+
+ Trading tools
+
+- Trade Builder generates offers using up to four outgoing copies. Analyze a public partner, lock outgoing items, block targets or generate counteroffers. Large inventories are sampled. Partner scans check up to 35 targets and 20 candidate copies per target.
+- Inventory optimizer recommends a group of four similar items or a downgrade candidate. Select a row to apply it to Planner.
+- Dream item tracks a goal against your Planner and opens the target in Builder.
+- Trade simulator supports consecutive item-only swaps and 20 undo steps. Copy Planner first, build each draft in Assistant, then apply it in Simulator.
+- Overpay calculator estimates a target from the item counts, demand, trend, hype and available prices. Adjust the percentage to try a different target.
+- Trade autopsy compares completed journal entries at saved and current prices. Mark completion manually through Trade Assistant and Compare.
+
+ Market and accounts
+
+- TradeLens Score weights demand at 25%, RAP stability at 20%, trend at 20%, seven-day sales at 15%, RAP versus Value at 10% and projection risk at 10%. Only available factors contribute. Three snapshots unlock stability. Check an item under Deals & sales to add volume during this session. Projected items cap at 25 and sparse data caps at 50 when less than 25% of weights are available. Scores and premiums are estimates.
+- Daily briefing shows inventory risks and market movement relative to the last reading before today, falling back to the preceding snapshot. Heatmap shows the 30 largest recorded moves. Refresh at least 90 seconds apart to collect snapshots.
+- Accounts stores up to 25 public inventory snapshots for switching and combined totals. Counts can overlap after transfers. Refresh each account for a current inventory. Discord and webhook accounts remain separate.
+- Notifications stores up to 100 local events. Refresh checks assigned value changes and RAP moves of at least 2% for up to 500 watched and owned IDs. Running monitor events also appear here.
+- Reports exports inventory showcases and Trader Wrapped cards, with a trading coach based on completed journal entries across accounts. Identity is hidden by default.
+
+ Upgrading
+
+Exit the previous version through its system tray menu first. The unsigned Windows app uses .NET Framework 4.8 and the existing local TradeLens settings. Reconfigure any optional Windows sign-in launch path after moving the executable. TradeLens never sends trades.
+
 TradeLens for Windows 10/11
 Open TradeLens.exe directly. This unsigned Windows Forms app uses .NET Framework 4.8.
 Enter your Roblox username and click Load inventory. Your inventory must be public.
@@ -108,8 +140,3 @@ Switch accounts from Tools. Windows sign-in launch, automatic monitoring at sign
 
 Version 11.0.1
 TradeLens now requests the v2 catalog first. Refresh after 90 seconds if the app reports legacy prices. Search by asset ID, acronym or words in any order. Item Search can display entries without a usable price. These stay out of trade calculations until a price is available.
-
-Version 11.0.2
-TradeLens checks Rolimon’s v2 item feed against its public catalog and recognizes both bundle and asset IDs where available. The December 14, 2026 audit found 2,592 entries, including 160 bundles. Of these, 2,564 had a positive Value or RAP. The other 28 remain searchable. No prices are embedded in the offline index. Coverage refers to Rolimon’s catalog, not every Roblox UGC collectible.
-Bundle-only entries do not use asset-only owner or resale lookups. Public Roblox inventory coverage depends on the inventory endpoint.
-To repeat the audit in Source, save the v2 itemdetails JSON, original itemapi/itemdetails JSON, and www.rolimons.com/catalog HTML. Run .\audit.ps1 v2.json legacy.json catalog.html results.csv to generate a CSV and matching JSON snapshot. Use new output filenames.

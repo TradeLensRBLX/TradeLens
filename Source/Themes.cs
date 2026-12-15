@@ -86,6 +86,8 @@ partial class TradeLens {
  }
  void HeaderColors(string tab){
   if(themePage==null)return;
+  if(home!=null){home.Visible=tab=="Home";insight.Visible=tab=="Insights";}
+  studio.Visible=tab=="Trade Builder";reports12.Visible=tab=="Reports";
   themePage.Visible=tab=="Themes";marketPage.Visible=tab=="Market";toolsPage.Visible=tab=="Tools";
   var p=themes[0];BackColor=p[0];ForeColor=p[3];
   foreach(Control c in Controls){
@@ -94,6 +96,7 @@ partial class TradeLens {
     bool active=c.Text==tab;c.BackColor=p[active?5:2];c.ForeColor=p[active?13:3];
    }else{c.BackColor=p[0];c.ForeColor=p[4];}
   }
+  ColorRail();
  }
  void StyleAll(){
   if(themePage==null||styling)return;
@@ -101,7 +104,7 @@ partial class TradeLens {
   try{
    Panel[] pages={planner,catalog,assistant,discordView,hooks,themePage,marketPage};
    for(int i=0;i<pages.Length;i++)PaintTree(pages[i],themes[i+1]);
-   StyleMarket();StyleTools();HeaderColors(activeTab);EvaluateTrade();UpdatePreview();RefreshEditor();Invalidate(true);
+   PaintTree(studio,themes[3]);PaintTree(reports12,themes[1]);StyleMarket();StyleTools();HeaderColors(activeTab);EvaluateTrade();UpdatePreview();RefreshEditor();Invalidate(true);
   }finally{styling=false;}
  }
  void SaveTheme(){

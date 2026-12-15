@@ -73,7 +73,7 @@ class Tests{
  bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
  call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
  w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
- w.TestMarket(Check);
+ w.CheckV12(Check);w.TestMarket(Check);
  var mode=(ComboBox)field(w,"size");
  bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
  foreach(int n in new[]{3,4,4}){
@@ -139,7 +139,7 @@ class Tests{
  ((Button)field(w,"addButton")).PerformClick();
  ((Button)field(w,"plannerTab")).PerformClick();
  Check(bag.Rows.Count==previous+1&&give.Rows.Count==2&&mode.Text=="Downgrade to 3","adding from search preserves checked trade");
- Check(bag.Parent.Top>=((Button)field(w,"plannerTab")).Bottom,"header visible");
+ Check(!bag.Parent.Bounds.IntersectsWith(((Button)field(w,"plannerTab")).Bounds),"header visible");
  var p=(ProfileView)field(w,"profile");
  Check(p.Visible&&p.Parent.Top+p.Top>=60&&p.Bottom<((Label)field(w,"action")).Top&&bag.Visible,"inline profile above trade controls");
  foreach(var btn in (Button[])field(p,"periods"))btn.PerformClick();
@@ -285,7 +285,7 @@ class Tests{
  Check(((Label)field(fresh,"action")).ForeColor==Palette.Parse("EFAFED"),"color persistence");
  fresh.GetType().GetField("busy",flags).SetValue(fresh,true);
  fresh.StartPosition=FormStartPosition.Manual;fresh.Location=new Point(-3000,-2000);fresh.ShowInTaskbar=false;
- fresh.Show();Application.DoEvents();
+ fresh.Show();Application.DoEvents();Check(((Panel)field(fresh,"home")).Visible,"launch dashboard");
  var baseline=new WatchState();baseline.ready=true;
  fresh.GetType().GetField("watch",flags).SetValue(fresh,baseline);
  var ticking=(System.Windows.Forms.Timer)field(fresh,"watchTimer");
@@ -316,12 +316,24 @@ partial class TradeLens {
    frames.Add(f);
   }
   frames.Add(PriceFrame.From(db,Reading.Now));marketStamp=Reading.Now;
-  OpenMarket();marketView.SelectedIndex=2;
+  CheckRelease12(check);OpenMarket();marketView.SelectedIndex=2;
   check(marketRows.Items.Count>0&&marketRows.Items.Cast<Item>().All(x=>Movement(x)>0),"ranked RAP gainers");
   marketView.SelectedIndex=3;check(marketRows.Items.Count>0&&marketRows.Items.Cast<Item>().All(x=>Movement(x)<0),"RAP losers");
   marketView.SelectedIndex=0;marketQuery.Text="Azure Crown";star.PerformClick();goalButton.PerformClick();
   marketQuery.Clear();marketView.SelectedIndex=1;
   check(marketRows.Items.Count==1&&goalId=="0"&&whatText.Text.Contains("1,100"),"watchlist goal and simulation");
+
+  var oldSize=ClientSize;
+  ClientSize=new Size(1450,800);
+  var marketButton=nav12.Single(b=>b.Text=="Market");
+  var watchButton=sideLinks.Single(b=>b.Text=="Watchlist");
+  marketQuery.Text="Azure Crown";marketButton.PerformClick();
+  check(marketPage.Visible&&marketView.SelectedIndex==0&&marketQuery.Text==""&&marketRows.Items.Count==db.Count&&marketButton.BackColor==themes[0][5],"Market opens all items after filtered Watchlist");
+  watchButton.PerformClick();
+  check(marketView.SelectedIndex==1&&marketRows.Items.Count==1&&Picked==db["0"]&&watchButton.BackColor==themes[0][5],"Watchlist still opens saved items");
+  OpenHome();ClientSize=new Size(1130,720);marketButton.PerformClick();
+  check(marketPage.Visible&&marketView.SelectedIndex==0&&marketRows.Items.Count==db.Count&&stars.Contains("0"),"compact Market resets remembered Watchlist without removing stars");
+  ClientSize=oldSize;
   marketView.SelectedIndex=0;source.Text="Sample prices";marketRows.SelectedItem=db["0"];Application.DoEvents();
   using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("market10.png");}
   marketView.SelectedIndex=7;check(marketRows.Items.Count==4,"portfolio filter");
@@ -339,6 +351,7 @@ partial class TradeLens {
   check(!marketPage.Visible,"market navigation");
  }
  internal void SaveTestOffer(Action<bool,string> check){
+  CachePlayer("Player",321,new[]{"22","22"});Alert12("Test alert");extra.undo12=new[]{new[]{"22"}};
   stars.Add("22");goalId="22";notifyStars.Checked=true;
   halves[1].items[0]=db["22"];halves[1].robux.Value=100;
   check(SaveOffer()&&journal[0].received-journal[0].cost==70,"offer saved with fee");
@@ -346,6 +359,7 @@ partial class TradeLens {
   check(frames.Count==2,"local price snapshots");
  }
  internal void CheckTestOffer(Action<bool,string> check){
+  check(extra.players.Single().ids.Length==2&&extra.inbox.Single().Contains("Test alert")&&extra.undo12.Single().Single()=="22","v12 data persistence");
   check(stars.Contains("22")&&goalId=="22"&&notifyStars.Checked&&journal.Count==1,"restore market and journal");
   ClearTrade();RecallOffer(journal[0]);check(halves[1].Cash==100&&halves[0].Filled.Length==1&&journal[0].Reprice(db).delta==70,"trade replay");
   var state=new WatchState();var alerts=new System.Collections.Generic.List<AlertCard>();
@@ -402,5 +416,68 @@ partial class TradeLens {
   search.Text="pending price";AddItem();
   check(chosen.id=="80000000001"&&!addButton.Enabled&&owned.Count==1&&!db.ContainsKey(chosen.id),"unpriced searchable without zero-value trades");
   check(db["12345"].Price==555,"short RAP-only record");
+ }
+}
+
+partial class TradeLens {
+ internal void CheckV12(Action<bool,string> check){
+  var original=ClientSize;
+  foreach(int width in new[]{1130,1310}){
+   ClientSize=new Size(width,720);Application.DoEvents();
+   check(nav12.All(b=>b.Visible&&!planner.Bounds.IntersectsWith(b.Bounds)&&!refresh.Bounds.IntersectsWith(b.Bounds)),"navigation "+width);
+  }
+  OpenStudio();query12.Text="Mint Fedora";Generate12();
+  check(offers12.Rows.Count>0&&review12.Enabled,"builder draft");
+
+  RuleChange(false);Generate12();check(offers12.Rows.Count==0,"block targets");RuleChange(false);
+  query12.Text="Azure Crown";RuleChange(true);
+  check(bag.Rows[0].Cells[0].ReadOnly&&Unlocked().Count()==3&&BuildFor(db["4"],0).Count==0,"lock outgoing");RuleChange(true);
+  AnalyzePartner(new[]{"4","5","5","missing"},"Example",123);
+  check(partnerPool.Count==3&&offers12.Rows.Count==2,"partner candidates");
+  partner12.Text="Example";AnalyzePartner(new[]{"4","5","6","7"},"Example",123);
+  using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("builder12.png");}
+  partner12.Text="new";partner12.Clear();scope12.SelectedIndex=0;query12.Clear();
+  check(partnerId==0&&partnerPool.Count==0,"clear partner");
+  ClearTrade();premium.Value=5;SetSlot(0,0,db["2"]);SetSlot(1,0,db["0"]);
+  check(Counters().Any(a=>a.ask==222&&a.Gain==55),"counter Robux rounding");
+  Counter12();Review12();check(assistant.Visible&&halves[1].Cash==222,"review counter");
+  SaveOffer();OpenReports();check(anonymous12.Checked&&PeriodOffers().Count==0,"reports exclude drafts");
+  journal[0].completed=true;reportKind.SelectedIndex=1;
+  check(PeriodOffers().Count==1&&coach12.Text.Contains("fees")&&card12.Image.Width==1600&&card12.Image.Height==900,"wrapped and coach");
+  reportRange.SelectedIndex=1;check(PeriodOffers().Count==0,"report period");
+  reportRange.SelectedIndex=0;reportKind.SelectedIndex=0;
+  journal.Clear();ClearTrade();Switch(false);ClientSize=original;
+ }
+}
+
+partial class TradeLens {
+ void CheckRelease12(Action<bool,string> check){
+  var original=ClientSize;
+  currentUser="Sample";OpenHome();Application.DoEvents();
+  check(home.Visible&&movers.Length==4&&outgoing.Length==4&&incoming.Length==1,"live home recommendations and movers");
+  foreach(int width in new[]{1130,1304,1450}){
+   ClientSize=new Size(width,width!=1450?670:836);Application.DoEvents();
+   check(nav12.All(b=>!b.Bounds.IntersectsWith(bell.Bounds))&&timeline.Height>150,"dashboard "+width);
+   using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("home"+width+".png");}
+  }
+  var a=db["0"];var b1=db["1"];
+  var breakdown=new System.Collections.Generic.List<string>();
+  check(Rate12(a,breakdown)<=100&&breakdown.Count==7,"score breakdown");
+  a.projected=true;check(Score(a)<=25,"cap projection");a.projected=false;
+  check(SuggestedPremium(new[]{a},new[]{a,a})==3,"downgrade estimate");
+  SetSlot(0,0,a);SetSlot(1,0,b1);SaveOffer();journal[0].completed=true;
+  extra.practice=new[]{"0"};check(PracticeSwap()&&Undo12()&&extra.practice.Single()=="0","simulation undo");extra.practice=new string[0];
+  CachePlayer("One",123,new[]{"0","0"});CachePlayer("Two",456,new[]{"1"});CachePlayer("One",123,new[]{"2"});
+  check(extra.players.Length==2&&extra.players[0].ids.Single()=="2","account snapshots");
+  Alert12("Inventory event");check(extra.unread==1,"notification delivered");
+  goalId="5";
+  for(int j=0;j<8;j++){
+   Insights(j);Application.DoEvents();check(insight.Visible&&!home.Visible&&article.Controls.Count>0,"view "+views[j]);
+   if(j==3)check(article.Controls.OfType<DataGridView>().Single().Rows.Count==1,"autopsy completed only");
+  }
+  check(extra.unread==0,"mark read");
+  currentUser="";ClearTrade();OpenHome();reviewHome.PerformClick();check(assistant.Visible&&halves[1].Filled.Length>0,"review recommendation");
+  OpenHome();nav12[1].PerformClick();check(!home.Visible&&planner.Visible,"exit home");
+  extra.players=new Account12[0];extra.inbox=new string[0];goalId=null;currentUser="";journal.Clear();ClearTrade();Switch(false);ClientSize=original;
  }
 }

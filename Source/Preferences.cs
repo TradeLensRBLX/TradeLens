@@ -10,9 +10,9 @@ using Microsoft.Win32;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 
 partial class TradeLens {
- const string Repo="https://github.com/systxm32/TradeLens/releases/latest";
+ const string Repo="https://github.com/TradeLensRBLX/TradeLens/releases/latest";
  const string LoginPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
- string updateText="Current version 11.0.2";Image wallpaper;
+ string updateText="Current version 12.0.1";Image wallpaper;
  bool checkingRelease;
  void RememberAccount(string name){
   if(name!="")extra.accounts=new[]{name}.Concat(extra.accounts).Distinct(StringComparer.OrdinalIgnoreCase).Take(25).ToArray();
@@ -47,10 +47,10 @@ partial class TradeLens {
   if(checkingRelease)return;checkingRelease=true;
   if(label!=null)label.Text="Checking GitHub…";
   try{
-   var latest=ReleaseVersion(await Api.Request("https://api.github.com/repos/systxm32/TradeLens/releases/latest",null));
+   var latest=ReleaseVersion(await Api.Request("https://api.github.com/repos/TradeLensRBLX/TradeLens/releases/latest",null));
    if(IsDisposed)return;
    bool newer=latest>typeof(TradeLens).Assembly.GetName().Version;
-   updateText=newer?"Update available   v"+latest.ToString(3):"Running v11.0.2   •   No newer stable release";
+   updateText=newer?"Update available   v"+latest.ToString(3):"Running v12.0.1   •   No newer stable release";
    if(newer&&!background&&MessageBox.Show(this,"TradeLens "+latest.ToString(3)+" is available. Open GitHub to download it?","TradeLens update",MessageBoxButtons.YesNo)==DialogResult.Yes)Browse(Repo);
   }catch{updateText="Could not check releases. Open GitHub to check manually.";}
   finally{checkingRelease=false;if(label!=null&&!label.IsDisposed)label.Text=updateText;}
@@ -68,7 +68,7 @@ partial class TradeLens {
     }
    }
   }catch{if(image!=null)image.Dispose();image=null;extra.wallpaper="";toolFoot.Text="Choose a local PNG or JPEG under 20 MB.";}
-  foreach(var c in new[]{marketPage,planner,assistant,catalog,themePage,toolsPage,hooks,discordView}){
+  foreach(var c in new[]{marketPage,planner,assistant,catalog,themePage,toolsPage,studio,reports12,hooks,discordView}){
    c.BackgroundImageLayout=ImageLayout.Stretch;c.BackgroundImage=image;
   }
   var old=wallpaper;wallpaper=image;if(old!=null)old.Dispose();
@@ -79,7 +79,7 @@ partial class TradeLens {
   list.Items.AddRange(extra.accounts);if(list.Items.Count>0)list.SelectedIndex=0;
   Do("Load Planner",294,49,150,()=>{if(list.SelectedIndex>=0&&!busy){user.Text=list.Text;Switch(false);Lookup();}});
   Do("Load Discord",455,49,142,()=>{if(list.SelectedIndex>=0){discordAccount.Text=list.Text;OpenDiscord();LoadDiscordAccount();}});
-  Do("Remove",609,49,115,()=>{extra.accounts=extra.accounts.Where(a=>a!=list.Text).ToArray();SelectTool(7);});
+  Do("Remove",609,49,115,()=>{extra.players=extra.players.Where(a=>a.name!=list.Text).ToArray();extra.accounts=extra.accounts.Where(a=>a!=list.Text).ToArray();SelectTool(7);});
   Do("Save Planner",735,49,142,()=>{RememberAccount(user.Text.Trim().TrimStart('@'));SelectTool(7);});
   Note("Successful Planner lookups are remembered here. Switching accounts leaves your webhook ID unchanged.",16,93,860);
   Note("Startup and releases",16,136,830,35,true);

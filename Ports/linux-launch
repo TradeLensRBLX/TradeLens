@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+umask 077
+error() {
+  printf '%s\n' "$1" >&2
+  if command -v zenity >/dev/null 2>&1; then zenity --error --title=TradeLens --text="$1"
+  elif command -v kdialog >/dev/null 2>&1; then kdialog --error "$1"
+  elif command -v xmessage >/dev/null 2>&1; then xmessage -center "$1"
+  fi
+  exit 1
+}
+base="$(cd "$(dirname "$0")" && pwd -P)"
+if [ -f "$base/TradeLens.exe" ]; then app="$base/TradeLens.exe"
+else app="/usr/lib/tradelens/TradeLens.exe"
+fi
+command -v mono >/dev/null 2>&1 || error "TradeLens needs Mono with Windows Forms and libgdiplus. Install the dependencies in README.txt."
+[ -n "${DISPLAY:-}" ] || error "TradeLens needs an X11 or XWayland display."
+[ -r "$app" ] || error "The TradeLens application file is missing."
+exec mono "$app"

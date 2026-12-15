@@ -1,0 +1,52 @@
+name: Publish TradeLens v12.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-12-0-1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: tradelens-12-0-1
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and test Windows and compatibility builds
+        shell: pwsh
+        run: |
+          foreach ($dir in @("Source","Ports/Source")) {
+            Push-Location $dir
+            & .\build.ps1
+            if ($LASTEXITCODE) { throw "Build failed" }
+            & .\check.ps1
+            if ($LASTEXITCODE) { throw "Tests failed" }
+            Pop-Location
+          }
+      - name: Package and checksum
+        shell: pwsh
+        run: |
+          python Ports/package.py
+          if ($LASTEXITCODE) { throw "Packaging failed" }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item Source/TradeLens.exe dist/TradeLens-v12.0.1.exe
+          Compress-Archive dist/TradeLens-v12.0.1.exe,README.txt dist/TradeLens-v12.0.1-Windows.zip
+          Copy-Item Ports/*.deb,Ports/*.tar.gz,Ports/*-macOS.zip dist
+          if ((Get-ChildItem dist -File).Count -ne 5) { throw "Missing asset" }
+          Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+            $_.Hash.ToLower() + "  " + (Split-Path $_.Path -Leaf)
+          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Move-Item SHA256SUMS.txt dist/
+      - name: Publish tested commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File).FullName
+          gh release create v12.0.1 @files --target $env:GITHUB_SHA --title "TradeLens v12.0.1" --notes-file RELEASE.md
+          if ($LASTEXITCODE) { throw "Release failed" }
+          gh release view v12.0.1 --json url,assets
