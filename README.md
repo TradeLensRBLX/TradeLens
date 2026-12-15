@@ -27,6 +27,12 @@
 </p>
 
 <p align="center">
+  <a href="./PRIVACY.md"><strong>Privacy Policy</strong></a>
+  &nbsp; · &nbsp;
+  <a href="./TERMS.md"><strong>Terms of Service</strong></a>
+</p>
+
+<p align="center">
   <strong><a href="https://github.com/TradeLensRBLX/TradeLens/releases/latest">Download TradeLens</a></strong>
   &nbsp; · &nbsp; <a href="#your-first-trade">Getting started</a>
   &nbsp; · &nbsp; <a href="https://discord.gg/D6SyGsvt9U">Join our community server!</a>
