@@ -37,10 +37,11 @@ partial class TradeLens {
   if(screen.Width>=1320)ClientSize=new Size(Math.Min(1450,screen.Width-20),Math.Max(670,Math.Min(840,screen.Height-44)));
   ArrangeRail();Shown+=(s,e)=>{if(!sample)OpenHome();};
  }
- void ArrangeRail(){
+ void ArrangeRail(){LayoutWorkspace(ClientSize.Width,ClientSize.Height);}
+ void LayoutWorkspace(int w,int h){
   if(nav12==null||navBusy||WindowState==FormWindowState.Minimized)return;navBusy=true;
   try{
-   int w=ClientSize.Width,h=ClientSize.Height,offset=w>=1304?Math.Min(194,w-1130):0;
+   int offset=w>=1304?Math.Min(194,w-1130):0;
    bool side=offset>0;
    foreach(var page in new[]{home,insight,planner,catalog,assistant,marketPage,toolsPage,hooks,discordView,themePage,studio,reports12})
     page.SetBounds(offset,60,w-offset,h-60);

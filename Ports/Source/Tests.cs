@@ -304,6 +304,12 @@ class Tests{
 
 
 partial class TradeLens {
+ // Hosted desktops can clamp the outer window. Exercise the requested client layout directly.
+ void PreviewLayout(int w,int h){
+  ClientSize=new Size(w,h);Application.DoEvents();
+  LayoutWorkspace(w,h);
+  if(home.Height!=h-60)throw new Exception("Dashboard height mismatch "+home.Height);
+ }
  internal void TestMarket(Action<bool,string> check){
   var start=Reading.Now-3600;
   for(int j=0;j<8;j++){
@@ -320,16 +326,16 @@ partial class TradeLens {
   check(marketRows.Items.Count==1&&goalId=="0"&&whatText.Text.Contains("1,100"),"watchlist goal and simulation");
 
   var oldSize=ClientSize;
-  ClientSize=new Size(1450,800);
+  PreviewLayout(1450,800);
   var marketButton=nav12.Single(b=>b.Text=="Market");
   var watchButton=sideLinks.Single(b=>b.Text=="Watchlist");
   marketQuery.Text="Azure Crown";marketButton.PerformClick();
   check(marketPage.Visible&&marketView.SelectedIndex==0&&marketQuery.Text==""&&marketRows.Items.Count==db.Count&&marketButton.BackColor==themes[0][5],"Market opens all items after filtered Watchlist");
   watchButton.PerformClick();
   check(marketView.SelectedIndex==1&&marketRows.Items.Count==1&&Picked==db["0"]&&watchButton.BackColor==themes[0][5],"Watchlist still opens saved items");
-  OpenHome();ClientSize=new Size(1130,720);marketButton.PerformClick();
+  OpenHome();PreviewLayout(1130,720);marketButton.PerformClick();
   check(marketPage.Visible&&marketView.SelectedIndex==0&&marketRows.Items.Count==db.Count&&stars.Contains("0"),"compact Market resets remembered Watchlist without removing stars");
-  ClientSize=oldSize;
+  ClientSize=oldSize;ArrangeRail();
   marketView.SelectedIndex=0;source.Text="Sample prices";marketRows.SelectedItem=db["0"];Application.DoEvents();
   using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("market10.png");}
   marketView.SelectedIndex=7;check(marketRows.Items.Count==4,"portfolio filter");
@@ -419,7 +425,7 @@ partial class TradeLens {
  internal void CheckV12(Action<bool,string> check){
   var original=ClientSize;
   foreach(int width in new[]{1130,1310}){
-   ClientSize=new Size(width,720);Application.DoEvents();
+   PreviewLayout(width,720);
    check(nav12.All(b=>b.Visible&&!planner.Bounds.IntersectsWith(b.Bounds)&&!refresh.Bounds.IntersectsWith(b.Bounds)),"navigation "+width);
   }
   OpenStudio();query12.Text="Mint Fedora";Generate12();
@@ -442,7 +448,7 @@ partial class TradeLens {
   check(PeriodOffers().Count==1&&coach12.Text.Contains("fees")&&card12.Image.Width==1600&&card12.Image.Height==900,"wrapped and coach");
   reportRange.SelectedIndex=1;check(PeriodOffers().Count==0,"report period");
   reportRange.SelectedIndex=0;reportKind.SelectedIndex=0;
-  journal.Clear();ClearTrade();Switch(false);ClientSize=original;
+  journal.Clear();ClearTrade();Switch(false);ClientSize=original;ArrangeRail();
  }
 }
 
@@ -452,7 +458,7 @@ partial class TradeLens {
   currentUser="Sample";OpenHome();Application.DoEvents();
   check(home.Visible&&movers.Length==4&&outgoing.Length==4&&incoming.Length==1,"live home recommendations and movers");
   foreach(int width in new[]{1130,1304,1450}){
-   ClientSize=new Size(width,width!=1450?670:836);Application.DoEvents();
+   PreviewLayout(width,width!=1450?670:836);
    check(nav12.All(b=>!b.Bounds.IntersectsWith(bell.Bounds))&&timeline.Height>150,"dashboard "+width);
    using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("home"+width+".png");}
   }
@@ -474,6 +480,6 @@ partial class TradeLens {
   check(extra.unread==0,"mark read");
   currentUser="";ClearTrade();OpenHome();reviewHome.PerformClick();check(assistant.Visible&&halves[1].Filled.Length>0,"review recommendation");
   OpenHome();nav12[1].PerformClick();check(!home.Visible&&planner.Visible,"exit home");
-  extra.players=new Account12[0];extra.inbox=new string[0];goalId=null;currentUser="";journal.Clear();ClearTrade();Switch(false);ClientSize=original;
+  extra.players=new Account12[0];extra.inbox=new string[0];goalId=null;currentUser="";journal.Clear();ClearTrade();Switch(false);ClientSize=original;ArrangeRail();
  }
 }

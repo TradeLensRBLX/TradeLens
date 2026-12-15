@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Compile and test Windows and compatibility builds
+      - name: Compile and test desktop builds at explicit layout sizes
         shell: pwsh
         run: |
           foreach ($dir in @("Source","Ports/Source")) {
