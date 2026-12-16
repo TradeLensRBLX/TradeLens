@@ -142,6 +142,7 @@ partial class TradeLens {
   if(sample||loading||IsDisposed||!Visible)return;
   var ids=new List<string>();if(home!=null&&home.Visible)ids.AddRange(HomeIds());if(assistant.Visible)AssistantImages(ids);
   if(choices.Visible)ids.AddRange(choices.Items.Cast<Item>().Skip(Math.Max(0,choices.TopIndex)).Take(7).Select(x=>x.id));
+  if(marketRows.Visible&&Picked!=null)ids.Add(Picked.id);
   if(marketRows.Visible)ids.AddRange(marketRows.Items.Cast<Item>().Skip(Math.Max(0,marketRows.TopIndex)).Take(marketRows.Height/54+2).Select(x=>x.id));
   if(results.Visible)ids.AddRange(results.Items.Cast<Item>().Skip(Math.Max(0,results.TopIndex)).Take(results.Height/results.ItemHeight+2).Select(x=>x.id));
   if(catalog.Visible&&chosen!=null){ids.Add(chosen.id);preview.Image=Thumbs.Get(chosen.id);}
@@ -153,6 +154,6 @@ partial class TradeLens {
   var batch=ids.Distinct().Where(Thumbs.Needs).Take(18).ToArray();
   if(batch.Length==0)return;
   loading=true;
-  try{await Thumbs.Batch(batch);if(!IsDisposed){if(home.Visible)home.Invalidate();choices.Invalidate();marketRows.Invalidate();results.Invalidate();pickerList.Invalidate();personalItems.Invalidate();}}finally{loading=false;}
+  try{await Thumbs.Batch(batch);if(!IsDisposed){if(home.Visible)home.Invalidate();choices.Invalidate();marketRows.Invalidate();hero14.Invalidate();results.Invalidate();pickerList.Invalidate();personalItems.Invalidate();}}finally{loading=false;}
  }
 }

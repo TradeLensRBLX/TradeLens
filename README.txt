@@ -1,5 +1,9 @@
-TradeLens 13.0.2 - Windows
-Exit the older version from the system tray first. Open TradeLens-v13.0.2.exe.
+TradeLens 14.0.0 - Windows
+Exit the older version from the system tray first. Open TradeLens-v14.0.0.exe.
+
+Market now shows the combined percentage change of matched prices, counts of rising and falling items, and new limiteds from the last seven days. Switch between RAP and Value. The comparison uses the saved snapshot nearest 24 hours ago. Check the footer for the actual dates. The chart uses up to 150 local snapshots and starts with your available history.
+
+Select an item, click Compare and choose another item from the list. What if (%) shows how a price change affects your inventory and includes your goal. Top listings shows the cheapest public user offers from the first page Roblox returns for an asset. View opens the seller profile. For bundles use the Roblox button.
 
 In Market or Item Search, select a limited and click Rolimon's or Roblox next to its name to open the listing in your default browser.
 

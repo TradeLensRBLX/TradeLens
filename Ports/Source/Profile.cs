@@ -178,7 +178,7 @@ class Plot:Control {
  protected override void OnMouseLeave(EventArgs e){focus=-1;ShowPoint();Invalidate();}
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-  if(points.Length==0||!enabled.Any(x=>x)){TextRenderer.DrawText(g,points.Length==0?(zoomY?"Load a public account or expand the date range":itemMode?"No local price history":"No readings in this range"):"Choose a series above",Font,ClientRectangle,axis,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
+  if(points.Length==0||!enabled.Any(x=>x)){TextRenderer.DrawText(g,points.Length==0?(zoomY&&itemMode&&readout!=null&&readout.Name=="MarketReadout"?"No local prices in this range":zoomY?"Load a public account or expand the date range":itemMode?"No local price history":"No readings in this range"):"Choose a series above",Font,ClientRectangle,axis,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return;}
   double max=Math.Max(1,points.Max(p=>Math.Max(enabled[0]?p.value:0,enabled[1]?p.rap:0)))*1.09;
   double floor=0;
   if(zoomY){var vals=points.SelectMany(t=>new[]{t.value,t.rap}).Where(v=>v>=0).ToArray();if(vals.Length>0){double pad=Math.Max(1,Math.Max(vals.Max()*.015,(vals.Max()-vals.Min())*.12));floor=Math.Max(0,vals.Min()-pad);max=vals.Max()+pad;}}

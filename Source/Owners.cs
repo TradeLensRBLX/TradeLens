@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 class OwnersPage {
+ public List<Tuple<long,long>> offers=new List<Tuple<long,long>>();
  public Dictionary<long,int> copies=new Dictionary<long,int>();
  public Dictionary<long,string> names=new Dictionary<long,string>();
  public string next="";
@@ -17,17 +18,19 @@ class OwnersPage {
   var doc=Market.Json().Deserialize<Dict>(raw);
   p.next=Read(doc,"nextPageCursor");
   foreach(Dict row in (System.Collections.IList)doc["data"]){
-   long price;if(listings&&long.TryParse(Field(row,"price","priceInRobux","unitPrice"),out price)&&price>0&&(p.lowest<0||price<p.lowest))p.lowest=price;
+   long price=0;if(listings&&long.TryParse(Field(row,"price","priceInRobux","unitPrice"),out price)&&price>0&&(p.lowest<0||price<p.lowest))p.lowest=price;
    string key=listings?"seller":"owner";
    Dict owner=row.ContainsKey(key)?row[key] as Dict:null;long uid;
    string type=Field(owner,"type","sellerType","ownerType");
    string user=Field(owner,"id","userId",listings?"sellerId":"ownerId");
    if(user==""){user=Field(row,listings?"sellerId":"ownerId");type=Field(row,listings?"sellerType":"ownerType");}
    if(!long.TryParse(user,out uid)||uid<=0||(type!=""&&type!="1"&&!type.Equals("User",StringComparison.OrdinalIgnoreCase))){p.hidden++;continue;}
+   if(listings&&price>0)p.offers.Add(Tuple.Create(uid,price));
    if(!p.copies.ContainsKey(uid))p.copies[uid]=0;
    p.copies[uid]++;
    var name=Field(owner,"name","username","userName");if(name!="")p.names[uid]=name;
   }
+  p.offers.Sort((a,b)=>a.Item2.CompareTo(b.Item2));
   return p;
  }
  public void SetNames(string raw){

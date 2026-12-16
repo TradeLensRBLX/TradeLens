@@ -40,6 +40,12 @@
 
 ---
 
+## v14.0.0 - Market redesign
+
+Market now shows the combined percentage change of matched prices, counts of rising and falling items, and new limiteds from the last seven days. Switch between RAP and Value. The comparison uses the saved snapshot nearest 24 hours ago. Check the footer for the actual dates. The chart uses up to 150 local snapshots and starts with your available history.
+
+Select an item, click Compare and choose another item from the list. What if (%) shows how a price change affects your inventory and includes your goal. Top listings shows the cheapest public user offers from the first page Roblox returns for an asset. View opens the seller profile. For bundles use the Roblox button.
+
 ## v13.0.2 - New limiteds on Home
 
 - Browse up to 30 recent limiteds, three at a time, above **Top movers**.

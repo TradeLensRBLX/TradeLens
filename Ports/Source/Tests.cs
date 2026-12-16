@@ -343,6 +343,17 @@ partial class TradeLens {
   ClientSize=oldSize;ArrangeRail();
   marketView.SelectedIndex=0;source.Text="Sample prices";marketRows.SelectedItem=db["0"];Application.DoEvents();
   using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("market10.png");}
+  check(stats14[0].HasValue&&stats14[1]>0&&stats14[2]>0,"summary uses matched price snapshots");
+  quick14[1].PerformClick();check(marketRows.Items.Count==1,"watchlist shortcut");quick14[0].PerformClick();marketRows.SelectedItem=db["0"];
+  sellers14=OwnersPage.Parse(@"{""data"":[{""price"":990,""seller"":{""sellerId"":77,""name"":""SampleSeller""}}]}",true);
+  foreach(var wh in new[]{new Size(1130,670),new Size(2560,1550),new Size(1450,830)}){
+   PreviewLayout(wh.Width,wh.Height);
+   check(marketRows.Right<hero14.Left&&itemPlot.Height>=100&&lower14.Bottom<marketNote.Top&&marketRoblox.Right<=hero14.Width&&marketRows.Top>marketCount.Bottom,"market fit "+wh.Width);
+   using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(Point.Empty,Size));bmp.Save("market14-"+wh.Width+".png");}
+  }
+  compare14.PerformClick();marketRows.SelectedItem=db["1"];check(tab14==2&&pinned14=="0"&&Picked.id=="1","market compare pin");
+  ranges14[0].PerformClick();check(range14==0&&itemPlot.Height>=100&&hero14.Bottom<chart14.Top&&chart14.Bottom<lower14.Top,"market range and layout");
+  tabs14[1].PerformClick();check(change.Visible&&whatText.Visible,"price scenario panel");tabs14[0].PerformClick();
   marketView.SelectedIndex=7;check(marketRows.Items.Count==4,"portfolio filter");
   ToolsChecks(check);OpenAssistant();SetSlot(0,0,db["0"]);SetSlot(1,0,db["1"]);premium.Value=10;
   check(targetPrice.Text.Contains("50 short"),"target gain calculator");
@@ -386,6 +397,8 @@ partial class TradeLens {
   ads=new System.Collections.Generic.List<TradeAd>{test,currentAd};
   var page=OwnersPage.Parse("{\"data\":[{\"price\":123},{\"price\":110}]}",true);
   check(page.lowest==110,"lowest resale listing");
+  var prices14=OwnersPage.Parse(@"{""data"":[{""price"":450,""seller"":{""sellerId"":77,""sellerType"":""User""}},{""price"":200,""seller"":{""sellerId"":77}},{""price"":100},{""seller"":{""sellerId"":81}}]}",true);
+  check(prices14.offers.Count==2&&prices14.offers[0].Item1==77&&prices14.offers[0].Item2==200&&prices14.offers[1].Item2==450,"seller prices sorted without hidden or missing quotes");
   check(Volume("{\"volumeDataPoints\":[{\"date\":\"2026-05-01T00:00:00Z\",\"value\":10},{\"date\":\"2026-05-10T00:00:00Z\",\"value\":4}]}",new DateTime(2026,5,11))==4,"rolling sales window");
   check(ReleaseVersion("{\"tag_name\":\"v11.0.2\"}")>new Version(11,0,1,0),"release comparison");
   extra.practice=new[]{"0"};SetSlot(0,0,one);SetSlot(1,0,two);
@@ -589,7 +602,7 @@ partial class TradeLens {
   foreach(var sz in new[]{new Size(2048,1230),new Size(2560,1550),new Size(1706,1010),new Size(1130,670),new Size(1450,830),new Size(2048,1230)}){
    PreviewLayout(sz.Width,sz.Height);var a=halves[0].title.Parent;var b=halves[1].title.Parent;
    check(swapSides.Left>a.Right&&swapSides.Right<b.Left&&a.Width==b.Width&&b.Right==assistant.Width-22&&a.Left==22&&a.Right+50<=b.Left&&b.Bounds.Contains(picker.Bounds)&&pickerList.Bottom<picker.Height&&reasons.Parent.Right==b.Right&&personalItems.Parent.Bottom==reasons.Parent.Bottom&&reasons.Bottom<premium.Top&&personalItems.Bottom<personalItems.Parent.Height,"assistant and picker "+sz.Width);
-   check(itemTitle.Right<searchRolimons.Left&&searchRolimons.Right<searchRoblox.Left&&searchRoblox.Right<=catalog.Width&&selectionLabel.Right<marketRolimons.Left&&marketRolimons.Right<marketRoblox.Left&&marketRoblox.Right<=marketRoblox.Parent.Width,"listing buttons fit "+sz.Width);
+   check(itemTitle.Right<searchRolimons.Left&&searchRolimons.Right<searchRoblox.Left&&searchRoblox.Right<=catalog.Width&&selectionLabel.Right<star.Left&&selectionLabel.Bottom<marketRolimons.Top&&marketRolimons.Right<marketRoblox.Left&&marketRoblox.Right<=marketRoblox.Parent.Width,"listing buttons fit "+sz.Width);
    check(bag.Right<give.Left&&targets.Bottom<size.Top&&results.Right<ownerTable.Left&&ownerTable.Right<=catalog.Width&&profile.Right==planner.Width-22,"trading lists "+sz.Width);
    check(card12.Width>=704&&choices.Width>=348&&watchLog.Width>=504,"reports builder and alerts "+sz.Width);
    if(sz.Width==2048){using(var bmp=new Bitmap(assistant.Width,assistant.Height)){assistant.DrawToBitmap(bmp,assistant.ClientRectangle);picker.DrawToBitmap(bmp,picker.Bounds);bmp.Save("assistant-wide.png");}}

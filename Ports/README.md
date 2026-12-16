@@ -1,4 +1,4 @@
-# TradeLens 13.0.2 for macOS and Linux
+# TradeLens 14.0.0 for macOS and Linux
 
 Experimental desktop compatibility builds by u1u (@systxm on Discord). Item data comes from Rolimon's. Built and checked on Windows. Real Mac and Linux sessions and live API calls have not been verified.
 
@@ -15,7 +15,7 @@ This is a Wine launcher with a managed desktop application. Wine is a separate d
 
 For Debian or Ubuntu, open the .deb in a graphical package installer with dependency resolution or run the following from the download directory.
 
-    sudo apt install ./tradelens_13.0.2_all.deb
+    sudo apt install ./tradelens_14.0.0_all.deb
 
 Open TradeLens in the Applications menu. For the portable archive, extract it, keep the files together and open the executable named tradelens. From a terminal in the extracted folder run ./tradelens. The .exe inside is a managed Mono assembly.
 
@@ -35,7 +35,7 @@ Open Planner and enter your Roblox username or ID for public lookup. Optional br
 
 ## Differences from Windows
 
-- The app uses the same v13.0.2 Planner, Home, Market, reports, simulator and trade logic. Fonts, icons and scaling can vary. Use a desktop resolution of at least 1200 by 750.
+- The app uses the same v14.0.0 Planner, Home, Market, reports, simulator and trade logic. Fonts, icons and scaling can vary. Use a desktop resolution of at least 1200 by 750.
 - Preferences and history stay in local files under the current user's local application data directory in TradeLens-Unix. The launcher sets private creation permissions. Settings are separate from Windows and are not encrypted. Webhook URLs are kept in memory only. Re-enter them after restarting.
 - Closing during active monitoring minimizes the app. Stop monitoring in Webhooks before quitting. Keep the session running and online for background checks. Windows tray, sign-in startup and balloon notifications are unavailable. Local alerts appear in the app.
 - The builds are unsigned. Neither the Mac nor Linux runtime is bundled.
