@@ -1,0 +1,88 @@
+name: Publish Update Logs
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Send the latest published release to Discord
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/discord.yml'
+      - '.github/discord-release.txt'
+
+permissions:
+  contents: read
+concurrency:
+  group: tradelens-discord
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check webhook and prepare announcement
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          SEND: ${{ inputs.publish == true }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const env = process.env;
+          async function main() {
+            const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH));
+            const pushed = env.GITHUB_EVENT_NAME === 'push';
+            const commit = event.head_commit || {};
+            const request = '.github/discord-release.txt';
+            // To announce via a push, set the request file to the release tag
+            // and use "Publish Update Logs" as the commit subject.
+            const requested = pushed && (commit.message || '').split('\n')[0].trim() === 'Publish Update Logs';
+            const send = requested || (!pushed && env.SEND === 'true');
+            const base = 'https://api.github.com/repos/' + env.GITHUB_REPOSITORY;
+            async function github(path) {
+              const r = await fetch(base + path, {headers:{Authorization:'Bearer '+env.GH_TOKEN}});
+              if (!r.ok) throw Error('GitHub release lookup failed ('+r.status+')');
+              return r.json();
+            }
+            const release = await github('/releases/latest');
+            const tag = release.tag_name;
+            if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) throw Error('Expected a published stable version');
+            if (requested) {
+              const file = await github('/contents/'+request+'?ref='+env.GITHUB_SHA);
+              if (Buffer.from(file.content,'base64').toString().trim() !== tag)
+                throw Error('Announcement request must match the latest release');
+            }
+            const clean = s => s.replace(/<a?:\w+:\d+>|:(?:[a-z0-9_+-]+):/gi,'')
+              .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D\u20E3]/gu,'');
+            const notes = clean(release.body || '').replace(/\r/g,'').split(/^#{1,4}\s+(?:Install(?:ation)?|Downloads?)\s*$/im)[0]
+              .replace(/^#{1,6}\s+(.+)$/gm,'**$1**').trim();
+            if (!notes) throw Error('Empty release notes');
+            const date = new Date(release.published_at).toLocaleDateString('en-US',{dateStyle:'long',timeZone:'America/Chicago'});
+            const link = 'https://github.com/'+env.GITHUB_REPOSITORY+'/releases/tag/'+tag;
+            const excerpt = notes.length > 3700 ? notes.slice(0,3700).replace(/\s+\S*$/,'')+'…' : notes;
+            const embed = {title:'TradeLens — '+tag, url:link, color:0x79baff,
+              description:'**'+date+'**\n\n'+excerpt+'\n\n**[Download '+tag+']('+link+')**',
+              footer:{text:'TradeLens Development Team'}};
+            const raw = (env.WEBHOOK || '').trim();
+            if (!/^https:\/\/(?:(?:canary|ptb|www)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w.-]+\/?(?:\?.*)?$/.test(raw))
+              throw Error('Check DISCORD_WEBHOOK_URL in repository Actions secrets');
+            const url = new URL(raw);
+            url.hostname = 'discord.com';
+            url.search = '?wait=true';
+            url.pathname = url.pathname.replace(/\/$/,'');
+            const options = {redirect:'error',signal:AbortSignal.timeout(15000)};
+            if (send) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({allowed_mentions:{parse:[]},embeds:[embed]})});
+            const result = await fetch(url,options).catch(()=>null);
+            if (!result || !result.ok) throw Error('Discord webhook check or delivery failed ('+(result ? result.status : 'network')+')');
+            if (send && !(await result.json()).id) throw Error('No delivery confirmation');
+            const status = send ? 'Discord confirmed delivery' : 'Webhook verified. Preview only. No message sent';
+            fs.appendFileSync(env.GITHUB_STEP_SUMMARY,'## '+status+'\n\n### '+embed.title+'\n\n'+embed.description+'\n\n*'+embed.footer.text+'*\n');
+            console.log(status);
+          }
+          main().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
