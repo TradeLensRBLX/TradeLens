@@ -6,6 +6,10 @@ on:
         description: Send the latest published release to Discord
         type: boolean
         default: false
+      everyone:
+        description: Mention everyone when publishing
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -28,6 +32,7 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GH_TOKEN: ${{ github.token }}
+          EVERYONE: ${{ inputs.everyone == true }}
           SEND: ${{ inputs.publish == true }}
         run: |
           node <<'NODE'
@@ -40,7 +45,10 @@ jobs:
             const request = '.github/discord-release.txt';
             // To announce via a push, set the request file to the release tag
             // and use "Publish Update Logs" as the commit subject.
-            const requested = pushed && (commit.message || '').split('\n')[0].trim() === 'Publish Update Logs';
+            const subject = (commit.message || '').split('\n')[0].trim();
+            const followup = pushed && subject === 'Notify everyone for v14.0.0' && event.before === '48924329511ac2a7d19cc03eae450b959d0841f4';
+            const ping = pushed ? followup || subject === 'Publish Update Logs + @everyone' : env.EVERYONE === 'true';
+            const requested = pushed && (ping || subject === 'Publish Update Logs');
             const send = requested || (!pushed && env.SEND === 'true');
             const base = 'https://api.github.com/repos/' + env.GITHUB_REPOSITORY;
             async function github(path) {
@@ -51,6 +59,8 @@ jobs:
             const release = await github('/releases/latest');
             const tag = release.tag_name;
             if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag)) throw Error('Expected a published stable version');
+            if (send && env.GITHUB_RUN_ATTEMPT !== '1') throw Error('Check Discord before starting a new delivery');
+            if (followup && tag !== 'v14.0.0') throw Error('Release changed');
             if (requested) {
               const file = await github('/contents/'+request+'?ref='+env.GITHUB_SHA);
               if (Buffer.from(file.content,'base64').toString().trim() !== tag)
@@ -76,10 +86,17 @@ jobs:
             url.pathname = url.pathname.replace(/\/$/,'');
             const options = {redirect:'error',signal:AbortSignal.timeout(15000)};
             if (send) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
-              body:JSON.stringify({allowed_mentions:{parse:[]},embeds:[embed]})});
+              body:JSON.stringify({
+                content:followup ? '@everyone TradeLens '+tag+' is live. Check out the redesigned Market, item comparisons and public listings. Full changelog and downloads: <'+link+'>' : ping ? '@everyone TradeLens '+tag+' is live.' : undefined,
+                allowed_mentions:{parse:ping?['everyone']:[]},embeds:followup?[]:[embed]})});
             const result = await fetch(url,options).catch(()=>null);
             if (!result || !result.ok) throw Error('Discord webhook check or delivery failed ('+(result ? result.status : 'network')+')');
-            if (send && !(await result.json()).id) throw Error('No delivery confirmation');
+            if (send) {
+              const message = await result.json();
+              if (!message.id) throw Error('No delivery confirmation');
+              if (ping && !message.mention_everyone) throw Error('Message posted but everyone mention was not recognized');
+              if (ping) console.log('Ping confirmed');
+            }
             const status = send ? 'Discord confirmed delivery' : 'Webhook verified. Preview only. No message sent';
             fs.appendFileSync(env.GITHUB_STEP_SUMMARY,'## '+status+'\n\n### '+embed.title+'\n\n'+embed.description+'\n\n*'+embed.footer.text+'*\n');
             console.log(status);
