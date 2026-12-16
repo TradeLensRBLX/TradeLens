@@ -16,7 +16,15 @@ partial class TradeLens {
  Label hover12;
  Button[] spans;
  Button reviewHome,moreHome,summaryHome,accountsHome;
- int window12=1;
+ int window12=1,releasePage;
+ Item[] recent=new Item[0];
+ static Item[] LatestLimiteds(IEnumerable<Item> items,long now){
+  return items.Where(x=>x.limitedSince>=1136073600L&&x.limitedSince<=now)
+   .OrderByDescending(x=>x.limitedSince).ThenBy(x=>x.name,StringComparer.OrdinalIgnoreCase).Take(30).ToArray();
+ }
+ void ShowRelease(Item item){
+  Switch(true);search.Text=item.id;FilterResults();
+ }
  Item[] movers=new Item[0],outgoing=new Item[0],incoming=new Item[0];
  List<Tuple<Rectangle,Action>> hot=new List<Tuple<Rectangle,Action>>();
  void SetupHome(){
@@ -66,6 +74,9 @@ partial class TradeLens {
   if(frames.Count==0)LoadFrames();
   var p=themes[1];home.BackColor=p[0];FitHome();
   foreach(var b in new[]{accountsHome,summaryHome,moreHome,reviewHome}){b.BackColor=p[b==reviewHome?5:2];b.ForeColor=p[b==reviewHome?13:5];}
+  var latest=LatestLimiteds(sample?db.Values.AsEnumerable():db.Values.Concat(unpriced.Values),Reading.Now);
+  if(!latest.SequenceEqual(recent))releasePage=0;
+  recent=latest;
   movers=db.Values.Where(x=>Math.Abs(Movement(x)??0)>0).OrderByDescending(x=>Math.Abs(Movement(x).Value)).Take(4).ToArray();
   outgoing=give.Rows.Cast<DataGridViewRow>().Select(r=>r.Tag as Item).Where(x=>x!=null).ToArray();
   incoming=targets.Rows.Cast<DataGridViewRow>().Skip(1).TakeWhile(r=>r.Tag is Item).Select(r=>(Item)r.Tag).ToArray();
@@ -73,7 +84,7 @@ partial class TradeLens {
   Timeline();
  }
  void GoMarket(Item x){marketQuery.Clear();marketView.SelectedIndex=0;marketPick=x==null?null:x.id;OpenMarket();if(x!=null)marketRows.SelectedItem=x;}
- IEnumerable<string> HomeIds(){return movers.Concat(outgoing).Concat(incoming).Select(x=>x.id);}
+ IEnumerable<string> HomeIds(){return recent.Skip(3*releasePage).Take(3).Concat(movers).Concat(outgoing).Concat(incoming).Select(x=>x.id);}
  static long Milestone(long total){long step=1000;while(step<=total&&step<1000000000000000L){if(total<step*2)return step*2;if(total<step*5)return step*5;step*=10;}return step;}
  void PaintHome(Graphics g){
   int w=home.Width,h=home.Height,c=w*66/100;
@@ -112,21 +123,52 @@ partial class TradeLens {
    }
    int route=i;link(new Rectangle(x,4,cw-10,100),()=>{if(route==3)Insights(2);else if(route==2)Switch(false);else OpenTools(4);});
   }
-  fill(12,116,c-12,h-314,1);fill(c+12,116,w-c-24,h-314,1);
+  fill(12,116,c-12,h-314,1);
   text("Portfolio history",26,122,280,35,16,3);
   text("\u25A0  Value",28,154,91,20,10,14);text("\u25A0  RAP",121,154,90,20,10,15);
-  text("Top movers",c+26,122,190,36,16,3);
-  text(metric.SelectedIndex==0?"RAP  \u21C4":"Value  \u21C4",w-103,125,81,31,11,5);
-  link(new Rectangle(w-113,119,93,40),()=>{metric.SelectedIndex=1-metric.SelectedIndex;RefreshHome();});
-  int row=(h-370)/4;
-  for(int i=0;i<movers.Length;i++){
-   var a=movers[i];var move=Movement(a);int y=161+i*row,s=Math.Min(row-8,68);
-   thumb(a,c+27,y+(row-s)/2,s);
-   text(a.name,c+37+s,y,w-c-161-s,row,11,3);text(Pct(move),w-112,y,97,row,11,move>0?6:7);
-   link(new Rectangle(c+17,y,w-c-30,row),()=>GoMarket(a));
-   if(i!=3)fill(c+26,y+row-1,w-c-54,1,11);
+  int right=c+12,rw=w-c-24,area=h-314;
+  int rh=recent.Length==0?73:Math.Min(233,Math.Max(154,area/2));
+  fill(right,116,rw,rh,1);
+  text("New limiteds",right+10,118,rw-118,33,13,3);
+  if(recent.Length==0)text(busy?"Loading catalog...":"Dates unavailable. Refresh prices.",right+10,150,rw-18,30,9,4);
+  else{
+   int pages=(recent.Length+2)/3;
+   if(pages>1){
+    text((releasePage+1)+" / "+pages,w-91,119,48,30,9,4);
+    for(int j=0;j<2;j++){
+     int x=w-(j==0?121:42),next=releasePage+(j==0?-1:1);
+     bool valid=next>=0&&next<pages;
+     fill(x,121,25,26,2);text(j==0?"<":">",x+3,120,22,27,11,valid?5:4);
+     if(valid)link(new Rectangle(x,121,25,26),()=>{releasePage=next;home.Invalidate();});
+    }
+   }
+   int line=(rh-37)/3;
+   for(int i=0;i<3&&releasePage*3+i<recent.Length;i++){
+    var item=recent[releasePage*3+i];int y=151+line*i,size=Math.Min(57,line-3),left=right+17+size;
+    var img=sample?Thumbs.Sample(item.id):Thumbs.Get(item.id);
+    fill(right+9,y,size,size,2);g.DrawImage(img,right+10,y+1,size-2,size-2);
+    string date=DateTimeOffset.FromUnixTimeSeconds(item.limitedSince).ToLocalTime().ToString("MMM d",System.Globalization.CultureInfo.InvariantCulture);
+    int half=line/2;
+    text(item.name,left,y,w-left-78,half,10,3);
+    text(date,w-74,y,59,half,9,5);
+    text("Value  "+Market.Number(item.value)+"    RAP  "+Market.Number(item.rap),left,y+half,w-left-15,half,9,4);
+    link(new Rectangle(right,y,rw,line),()=>ShowRelease(item));
+   }
   }
-  if(movers.Length==0){text("No price moves recorded yet.",c+26,193,w-c-46,33,12,3);text("Refresh after 90 seconds to compare snapshots.",c+26,229,w-c-45,32,10,4);}
+  int top=116+rh+8,space=h-198-top-36;
+  fill(right,top,rw,space+36,1);
+  text("Top movers",right+10,top,rw-105,34,13,3);
+  text(metric.SelectedIndex==0?"RAP  \u21C4":"Value  \u21C4",w-103,top,84,34,11,5);
+  link(new Rectangle(w-113,top,93,34),()=>{metric.SelectedIndex=1-metric.SelectedIndex;RefreshHome();});
+  int countRows=Math.Max(1,Math.Min(4,space/34)),row=space/countRows;
+  for(int i=0;i<Math.Min(countRows,movers.Length);i++){
+   var a=movers[i];var move=Movement(a);int y=top+35+i*row,s=Math.Min(row-6,68);
+   thumb(a,right+9,y+(row-s)/2,s);
+   text(a.name,right+17+s,y,rw-113-s,row,10,3);text(Pct(move),w-104,y,89,row,10,move>0?6:7);
+   link(new Rectangle(right,y,rw,row),()=>GoMarket(a));
+   if(i!=countRows-1)fill(right+10,y+row-1,rw-20,1,11);
+  }
+  if(movers.Length==0)text("No price moves recorded yet.",right+10,top+36,rw-18,30,10,4);
   fill(12,h-186,w-24,134,1);
   text("Recommended trades",26,h-183,392,37,16,3);
   if(incoming.Length>0){

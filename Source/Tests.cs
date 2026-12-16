@@ -41,6 +41,9 @@ class Tests{
  string gc=@"{""items"":{""16477149823"":[""Gold Clockwork Headphones"",""GCWHP"",6543,7000,7000,4,2,-1,-1,-1,1],""80000000001"":[""Pending price"","""",-1,-1,0],""12345"":[""Short record"","""",555,-1]}}";
  string old=@"{""items"":{""22"":[""Hat"",""H"",800,1000,1000,4,2,-1,-1]}}";
  var requested=new System.Collections.Generic.List<string>();
+ var fixture=new object[26];fixture[0]="Test";fixture[1]="asset:8";fixture[3]=1200000000;fixture[4]=1700000000;fixture[8]=123;fixture[24]=1;fixture[25]=22;
+ var dated=Market.Parse(LimitedIndex.Merge(old,"var item_details = "+Market.Json().Serialize(new System.Collections.Generic.Dictionary<string,object>{{"1:22",fixture}})+";"));
+ Check(dated["22"].limitedSince==1700000000,"catalog keeps limited date separately from creation date");
  var rawCatalog=Api.Catalog((url,body)=>{requested.Add(url);return Task.FromResult(url==Api.CurrentCatalog?gc:old);}).Result;
  Check(requested.Count==1&&requested[0]==Api.CurrentCatalog&&Market.Parse(rawCatalog).ContainsKey("16477149823"),"v2 preferred even if legacy catalog works");
  Check(Api.Catalog((url,body)=>Task.FromResult(url==Api.CurrentCatalog?"{}":old)).Result.Contains("tradelens_legacy"),"invalid v2 falls back to marked legacy data");
@@ -469,6 +472,11 @@ partial class TradeLens {
   var original=ClientSize;
   currentUser="Sample";OpenHome();Application.DoEvents();
   check(home.Visible&&movers.Length==4&&outgoing.Length==4&&incoming.Length==1,"live home recommendations and movers");
+  var day=Reading.Now;
+  for(int k=0;k<8;k++)db[k.ToString()].limitedSince=day-(k-1)*86400;
+  RefreshHome();
+  check(recent.Length==7&&recent[0]==db["1"]&&recent.Last()==db["7"],"newest limiteds exclude missing and future dates");
+  releasePage=1;check(HomeIds().Take(3).SequenceEqual(new[]{"4","5","6"}),"next page thumbnails");releasePage=0;
   foreach(int width in new[]{1130,1304,1450}){
    PreviewLayout(width,width!=1450?670:836);
    check(nav12.All(b=>!b.Bounds.IntersectsWith(bell.Bounds))&&timeline.Height>150,"dashboard "+width);

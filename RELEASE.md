@@ -1,11 +1,11 @@
-## What's new since v12.1.4
+## New limiteds on Home
 
-- Open the selected item or bundle on **Rolimon's** or **Roblox** directly from Market and Item Search.
-- Connect through **Home → Accounts** to switch between saved Roblox profiles. Inventory permission is optional. Username and ID lookup still work without connecting.
-- Review saved offers in **Trade Viewer**, compare trades and draft counters. The inbox shortcut opens Roblox in your browser. TradeLens cannot read private trades or submit offers.
-- Track inventory changes, holds and price movements in Portfolio and Activity. Explore trade ideas and configure alerts for individual accounts.
-- Press **Ctrl+Shift+P** to cover the main window and pause Discord presence.
+- Browse up to 30 recent limiteds, three at a time, above **Top movers**.
+- See each item's thumbnail, date, Value and RAP. Click a row to open it in **Item Search**.
+- Items are sorted by when they became limited. Older Roblox items that just went limited can appear first.
+
+Use **Refresh** to update the list with catalog prices. Items without a known limited date are skipped. If you just upgraded and see an older cached catalog, wait 90 seconds and refresh again.
 
 ## Install
 
-Exit the previous version from the system tray first. On Windows, download **TradeLens-v13.0.1.exe** or extract the Windows ZIP. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.
+Exit the previous version from the system tray first. On Windows, download **TradeLens-v13.0.2.exe** or extract the Windows ZIP. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.

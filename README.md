@@ -40,6 +40,14 @@
 
 ---
 
+## v13.0.2 - New limiteds on Home
+
+- Browse up to 30 recent limiteds, three at a time, above **Top movers**.
+- See each item's thumbnail, date, Value and RAP. Click a row to open it in **Item Search**.
+- Items are sorted by when they became limited. Older Roblox items that just went limited can appear first.
+
+Use **Refresh** to update the list with catalog prices. Items without a known limited date are skipped. If you just upgraded and see an older cached catalog, wait 90 seconds and refresh again.
+
 ## v13.0.1 - Item links
 
 In Market or Item Search, select a limited and click Rolimon's or Roblox next to its name to open the listing in your default browser.

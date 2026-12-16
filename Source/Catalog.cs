@@ -38,7 +38,7 @@ static class LimitedIndex {
   var alias=Known.Where(p=>p.Value[2]!="").ToDictionary(p=>p.Value[2],p=>p.Key);
   var standalone=items.Where(p=>!entries.ContainsKey("1:"+p.Key)&&p.Value is IList&&((IList)p.Value).Count>=4)
     .ToLookup(p=>Convert.ToString(((IList)p.Value)[0]).Trim(),StringComparer.OrdinalIgnoreCase);
-  var ids=new Dict();
+  var ids=new Dict();var dates=new Dict();
   foreach(var pair in entries){
    var row=pair.Value as IList;if(row==null||row.Count<26)continue;
    string id=Convert.ToString(row[25]),type=Convert.ToString(row[24]);long n;
@@ -53,9 +53,11 @@ static class LimitedIndex {
     }
     ids[key]=id;
    }
+   // Catalog column 4 is when the item went limited. Column 3 is its creation time.
+   long since;if(long.TryParse(Convert.ToString(row[4]),out since)&&since>0)dates[key]=since;
    if(!items.ContainsKey(key))items[key]=new object[]{name,row[15]??"",row[8]??-1,row[16]??-1,row[22]??-1,row[17]??-1,row[18]??-1,row[19]??-1,row[20]??-1,row[21]??-1};
   }
-  doc["tradelens_bundles"]=ids;doc["item_count"]=items.Count;
+  doc["tradelens_limited_since"]=dates;doc["tradelens_bundles"]=ids;doc["item_count"]=items.Count;
   return json.Serialize(doc);
  }
  public static async Task<string> Live(){

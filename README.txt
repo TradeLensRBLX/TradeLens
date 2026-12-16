@@ -1,5 +1,5 @@
-TradeLens 13.0.1 - Windows
-Exit the older version from the system tray first. Open TradeLens-v13.0.1.exe.
+TradeLens 13.0.2 - Windows
+Exit the older version from the system tray first. Open TradeLens-v13.0.2.exe.
 
 In Market or Item Search, select a limited and click Rolimon's or Roblox next to its name to open the listing in your default browser.
 

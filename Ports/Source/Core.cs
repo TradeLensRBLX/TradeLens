@@ -13,8 +13,8 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 [assembly:System.Reflection.AssemblyTitle("TradeLens")]
-[assembly:System.Reflection.AssemblyInformationalVersion("13.0.1")]
-[assembly:System.Reflection.AssemblyVersion("13.0.1.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("13.0.2")]
+[assembly:System.Reflection.AssemblyVersion("13.0.2.0")]
 
 class Item {
  public string id,name,key,bundle="";
@@ -29,7 +29,7 @@ class Item {
   var q=text.Trim().ToLowerInvariant();
   return items.Where(Matcher(q)).OrderBy(x=>x.id==q?-4:x.bundle!=""&&x.bundle==q?-3:String.Equals(x.name,q,StringComparison.OrdinalIgnoreCase)?-2:q!=""&&x.key.Contains(" "+q+" ")?-1:x.Price<=0&&q!=""?Int32.MaxValue:x.key.Contains(q)?x.key.IndexOf(q):Int32.MaxValue-1).ThenBy(x=>x.name);
  }
- public long value,rap;
+ public long value,rap,limitedSince;
  public int d,t;
  public bool projected,hyped;
  public long Price {get{return value>0?value:rap;}}
@@ -54,6 +54,7 @@ class Market {
   var obj=Json().Deserialize<Dict>(raw);
   var db=new Dictionary<string,Item>();
   if(obj==null||!obj.ContainsKey("items")||!(obj["items"] is Dict))throw new Exception("Expected Rolimon’s itemdetails JSON.");
+  var dates=obj.ContainsKey("tradelens_limited_since")?obj["tradelens_limited_since"] as Dict:null;
   var aliases=obj.ContainsKey("tradelens_bundles")?obj["tradelens_bundles"] as Dict:null;
   foreach(var row in (Dict)obj["items"]){
    var a=row.Value as System.Collections.IList;
@@ -62,6 +63,7 @@ class Market {
     Func<int,long> number=i=>{long n;return i<a.Count&&long.TryParse(Convert.ToString(a[i]),out n)?n:-1;};
     string name=Convert.ToString(a[0]);if(String.IsNullOrWhiteSpace(name))continue;
     var x=new Item{id=row.Key,name=name,key=(name+" "+a[1]+" "+row.Key).ToLowerInvariant(),rap=number(2),value=number(3),d=(int)number(5),t=(int)number(6),projected=number(7)==1,hyped=number(8)==1};
+    object stamp;if(dates!=null&&dates.TryGetValue(x.id,out stamp))long.TryParse(Convert.ToString(stamp),out x.limitedSince);
     x.bundle=LimitedIndex.Bundle(x.id);
     if(aliases!=null&&aliases.ContainsKey(x.id)&&Regex.IsMatch(Convert.ToString(aliases[x.id]),@"^[0-9]+$"))x.bundle=Convert.ToString(aliases[x.id]);
     if(x.bundle!="")x.key+=" "+x.bundle;
@@ -132,7 +134,7 @@ class Api {
  internal static HttpClient client=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=16000000};
  public static async Task<string> Request(string url,string body){
   using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,url)){
-   req.Headers.UserAgent.ParseAdd("TradeLens/13.0.1");
+   req.Headers.UserAgent.ParseAdd("TradeLens/13.0.2");
    if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
    using(var r=await client.SendAsync(req)){
     if((int)r.StatusCode==429)throw new Exception("Rate limited. Please wait a minute.");
