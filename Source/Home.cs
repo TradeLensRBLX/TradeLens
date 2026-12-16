@@ -34,6 +34,8 @@ partial class TradeLens {
   hover12=Caption(home,"",0,0,500,22,9,muted);
   timeline.readout=hover12;
   spans=new[]{"1W","1M","3M","1Y","All"}.Select((v,i)=>Act(home,v,0,0,44,29,()=>{window12=i;Timeline();})).ToArray();
+  communityHome=Act(home,"Discord community",0,0,192,32,OpenDiscord);
+  home.VisibleChanged+=(s,e)=>RefreshCommunity();
   summaryHome=Act(home,"Daily briefing",0,0,134,32,()=>Insights(0));
   accountsHome=Act(home,"Accounts",0,0,108,32,OpenCenter);
   moreHome=Act(home,"View all",0,0,94,30,()=>Switch(false));
@@ -52,6 +54,7 @@ partial class TradeLens {
   timeline.SetBounds(22,174,c-34,h-401);
   hover12.SetBounds(32,h-226,c-49,23);
   for(int i=0;i<5;i++)spans[i].SetBounds(c-264+i*48,128,46,30);
+  communityHome.SetBounds(w-464,h-42,192,32);
   summaryHome.SetBounds(w-263,h-42,134,32);accountsHome.SetBounds(w-120,h-42,108,32);
   moreHome.SetBounds(w-120,h-178,92,29);reviewHome.SetBounds(w-226,h-115,198,45);
  }
@@ -73,7 +76,7 @@ partial class TradeLens {
   if(home==null||IsDisposed||activeTab!="Home")return;
   if(frames.Count==0)LoadFrames();
   var p=themes[1];home.BackColor=p[0];FitHome();
-  foreach(var b in new[]{accountsHome,summaryHome,moreHome,reviewHome}){b.BackColor=p[b==reviewHome?5:2];b.ForeColor=p[b==reviewHome?13:5];}
+  foreach(var b in new[]{communityHome,accountsHome,summaryHome,moreHome,reviewHome}){b.BackColor=p[b==reviewHome?5:2];b.ForeColor=p[b==reviewHome?13:5];}
   var latest=LatestLimiteds(sample?db.Values.AsEnumerable():db.Values.Concat(unpriced.Values),Reading.Now);
   if(!latest.SequenceEqual(recent))releasePage=0;
   recent=latest;
@@ -182,6 +185,6 @@ partial class TradeLens {
    text(Holdings.Count==0?"Start with your Roblox inventory":"No matching recommendation",27,h-139,w-284,35,14,3);
    text(Holdings.Count==0?"Load a public username in Planner or add individual items from Item Search.":"Check your outgoing items and price gap in Planner.",28,h-103,w-280,28,10,4);
   }
-  text((sample?"Sample data":busy?"Updating...":db.Count==0?"Prices unavailable. Refresh or use Item Search.":info.Replace("\n"," "))+"    /    "+(currentUser==""?"Planner":currentUser)+"    /    Ctrl + K to search",12,h-44,w-301,35,9,4);
+  text((sample?"Sample data":busy?"Updating...":db.Count==0?"Prices unavailable. Refresh or use Item Search.":info.Replace("\n"," "))+"    /    "+(currentUser==""?"Planner":currentUser)+"    /    Ctrl + K to search",12,h-44,w-490,35,9,4);
  }
 }

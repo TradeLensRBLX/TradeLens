@@ -188,6 +188,9 @@ class Tests{
  using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("choose.png");}
  Check((string)field(w,"activeTab")=="Trade Assistant","activity follows active tab");
  ((Button)field(w,"discordTab")).PerformClick();
+ Check(Community14.Count(@"{""id"":""1581984670332096574"",""presence_count"":125}")==125,"Discord public Home count");
+ Check(Community14.Html.Contains("https://discord.com/widget?id=1581984670332096574&theme=dark")&&Community14.Html.Contains("width=\"350\" height=\"500\"")&&Community14.Html.Contains("sandbox=\"allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts\""),"official dark widget and sandbox");
+ bool wrongServer=false;try{Community14.Count(@"{""id"":""1"",""presence_count"":1}");}catch(FormatException){wrongServer=true;}Check(wrongServer,"reject unrelated Discord server");
  Check(((Panel)field(w,"discordView")).Visible&&((Label)field(w,"previewTab")).Text=="Discord","Discord tab and preview");
  using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("discord-preview.png");}
  var discordPrices=new System.Collections.Generic.Dictionary<string,Item>{{"22",new Item{value=1000,rap=900}}};

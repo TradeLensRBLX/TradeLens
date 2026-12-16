@@ -40,6 +40,10 @@
 
 ---
 
+## v14.0.2 - Discord community
+
+Click the Discord online count on Home to open Discord’s official dark server widget. Windows uses Microsoft Edge WebView2. Use Open in browser if WebView2 is unavailable or you are on macOS or Linux. The Home count refreshes about once a minute and works independently of Rich Presence.
+
 ## v14.0.0 - Market redesign
 
 Market now shows the combined percentage change of matched prices, counts of rising and falling items, and new limiteds from the last seven days. Switch between RAP and Value. The comparison uses the saved snapshot nearest 24 hours ago. Check the footer for the actual dates. The chart uses up to 150 local snapshots and starts with your available history.

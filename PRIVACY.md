@@ -20,6 +20,7 @@ TradeLens is an independent desktop tool maintained by u1u (@systxm). This polic
 
 - **Roblox** receives account, inventory and item requests. In builds with sign-in, TradeLens uses a one-time authorization code and tokens to access the permissions you approve. The browser returns the code to a temporary listener on your own computer. TradeLens does not ask for your Roblox password or read your browser cookies.
 - **Rolimon’s** receives requests for market data, trade ads and profile history. A history request includes the player’s numeric Roblox ID.
+- **Community widget**. Home requests the public online count from Discord about once a minute while visible, even when Rich Presence is off. On Windows, opening the Discord tab loads the official widget in a dedicated local WebView2 profile. Discord may use browser storage and cookies in this profile. Discord receives standard network information such as your IP address. The widget does not send your Roblox account or inventory. TradeLens does not save a member list.
 - **Discord** receives the active tab if you enable Rich Presence. Depending on your choices and build, it may also receive an avatar, Value and RAP. Webhooks send selected alerts to the channels you configure. Messages can include player IDs, inventory totals, item names, images, price changes and offer details. Anyone with channel access may see or copy them.
 - **GitHub** receives requests when you check for updates or open repository and release links.
 

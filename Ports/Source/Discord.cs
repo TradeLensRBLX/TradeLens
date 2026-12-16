@@ -118,38 +118,30 @@ partial class TradeLens {
  void SetupDiscord(){
   discordView=new Panel{Bounds=planner.Bounds,BackColor=bg,Anchor=wide|AnchorStyles.Bottom,Visible=false};
   Controls.Add(discordView);discordView.SendToBack();
-  Caption(discordView,"Discord Rich Presence",22,12,800,44,19,ink,true);
-  Caption(discordView,"Choose what appears on your Discord profile while TradeLens is running.",22,55,1030,31,11,muted);
-  var settings=Place(discordView,new Panel{BackColor=panel},22,105,526,322);
-  Caption(settings,"Sharing settings",20,14,480,36,14,ink,true);
-  shareTab=Place(settings,new CheckBox{Text="Show my active tab on Discord",ForeColor=ink,Font=new Font("Segoe UI",11,FontStyle.Bold)},20,63,490,32);
-  Caption(settings,"Only the tab name is shared by default. Your searches,\nusername and trade details stay private.",40,95,465,50,10,muted);
-  shareTotals=Place(settings,new CheckBox{Text="Also show account Value and RAP",ForeColor=ink,Font=new Font("Segoe UI",11,FontStyle.Bold)},20,158,490,32);
-  Caption(settings,"Uses only the account loaded below. Planner and Webhooks\nhave no effect on these totals.",40,192,470,49,10,muted);
-  var invite=Act(settings,"Join our community server!",20,257,300,39,()=>{
-   try{System.Diagnostics.Process.Start("https://discord.gg/D6SyGsvt9U");}
-   catch{MessageBox.Show("Open https://discord.gg/D6SyGsvt9U in your browser.","TradeLens");}
-  });
-  invite.FlatAppearance.BorderSize=0;invite.TextAlign=ContentAlignment.MiddleLeft;
-  invite.Font=new Font("Segoe UI",11,FontStyle.Underline);invite.ForeColor=mint;
-  invite.BackColor=panel;invite.Name="CommunityInvite";
-  var previewCard=Place(discordView,new Panel{BackColor=panel},568,105,540,322);
-  Caption(previewCard,"Activity preview",20,14,490,36,14,ink,true);
-  Place(previewCard,new PictureBox{Image=new Bitmap(PortableLogo),SizeMode=PictureBoxSizeMode.Zoom},22,78,68,68);
-  Caption(previewCard,"TradeLens",108,60,405,34,15,ink,true);
-  previewTab=Caption(previewCard,"",108,98,415,29,11,ink);
-  previewStats=Caption(previewCard,"",108,128,421,30,10,muted);
-  rpcStatus=Caption(previewCard,"",20,175,490,56,10,mint,true);
-  Caption(previewCard,"Keep Discord desktop open. Your Discord activity privacy\nsettings control who can see your presence.",20,241,490,62,10,muted);
-  var account=Place(discordView,new Panel{BackColor=panel},22,446,1086,147);
-  accountLabel=Caption(account,"",20,7,478,34,11,ink,true);
-  discordAccount=Place(account,new TextBox{MaxLength=21,BackColor=tile,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Segoe UI",12)},20,51,241,30);
+  Caption(discordView,"Discord Rich Presence",22,9,650,45,19,ink,true);
+  var settings=Place(discordView,new Panel{BackColor=panel},22,65,656,143);
+  Caption(settings,"Sharing settings",15,4,620,30,13,ink,true);
+  shareTab=Place(settings,new CheckBox{Text="Show my active tab on Discord",ForeColor=ink,Font=new Font("Segoe UI",11,FontStyle.Bold)},16,36,620,29);
+  shareTotals=Place(settings,new CheckBox{Text="Also show account Value and RAP",ForeColor=ink,Font=new Font("Segoe UI",11,FontStyle.Bold)},16,65,620,29);
+  Caption(settings,"Totals use the account below. Searches and trade details stay private.\nThe public community widget works even when sharing is off.",17,94,618,45,10,muted);
+  var previewCard=Place(discordView,new Panel{BackColor=panel},22,221,656,165);
+  Caption(previewCard,"Activity preview",15,6,285,29,13,ink,true);
+  Place(previewCard,new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},16,44,68,68);
+  Caption(previewCard,"TradeLens",98,37,540,26,13,ink,true);
+  previewTab=Caption(previewCard,"",98,64,540,24,10,ink);
+  previewStats=Caption(previewCard,"",98,90,544,26,10,muted);
+  rpcStatus=Caption(previewCard,"",307,5,332,31,9,mint,true);
+  Caption(previewCard,"Keep Discord desktop open and allow activity sharing to display your status.",16,119,630,36,10,muted);
+  var account=Place(discordView,new Panel{BackColor=panel},22,399,656,195);
+  accountLabel=Caption(account,"",16,6,630,31,11,ink,true);
+  discordAccount=Place(account,new TextBox{MaxLength=21,BackColor=tile,ForeColor=ink,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Segoe UI",12)},16,46,323,30);
   discordAccount.AccessibleName="Discord Roblox username or user ID";
-  loadDiscord=Act(account,"Load account",270,47,137,36,LoadDiscordAccount);
-  Act(account,"Clear",416,47,76,36,ClearDiscordAccount);
+  loadDiscord=Act(account,"Load account",348,41,170,36,LoadDiscordAccount);
+  Act(account,"Clear",527,41,112,36,ClearDiscordAccount);
   discordAccount.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;LoadDiscordAccount();}};
-  accountStats=Caption(account,"",512,12,554,79,13,mint,true);
-  accountNote=Caption(account,"",20,91,1046,44,10,muted);
+  accountStats=Caption(account,"",16,80,620,59,12,mint,true);
+  accountNote=Caption(account,"",16,140,621,49,10,muted);
+  SetupCommunity();
   try{var prefs=File.ReadAllLines(settingsPath);shareTab.Checked=prefs[0]=="on";shareTotals.Checked=prefs.Length>1&&prefs[1]=="on";}catch{}
   if(Environment.OSVersion.Platform!=PlatformID.Unix){shareTab.Checked=shareTotals.Checked=false;shareTab.Enabled=shareTotals.Enabled=false;shareTab.Text="Sharing unavailable through Wine";}
   shareTab.CheckedChanged+=(s,e)=>SavePresence();shareTotals.CheckedChanged+=(s,e)=>SavePresence();
@@ -244,3 +236,60 @@ partial class TradeLens {
 
 
 
+
+static class Community14 {
+ public const string Server="1581984670332096574";
+ public const string Invite="https://discord.gg/D6SyGsvt9U";
+ public const string Url="https://discord.com/widget?id="+Server+"&theme=dark";
+ public const string Html="<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden}body{background:#202225}</style></head><body>"+
+  "<iframe src=\""+Url+"\" width=\"350\" height=\"500\" allowtransparency=\"true\" frameborder=\"0\" sandbox=\"allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts\"></iframe></body></html>";
+ public static int Count(string raw){
+  var obj=Market.Json().Deserialize<Dict>(raw);int n;
+  if(Convert.ToString(obj["id"])!=Server||!int.TryParse(Convert.ToString(obj["presence_count"]),out n)||n<0)throw new FormatException();
+  return n;
+ }
+}
+partial class TradeLens {
+ Button communityHome;
+ Panel widgetHost;
+ Label widgetHint;
+ bool communityBusy,widgetStarted;
+ DateTime communityNext=DateTime.MinValue;
+ void SetupCommunity(){
+  var card=Place(discordView,new Canvas12{BackColor=panel},694,16,414,578);
+  widgetHost=Place(card,new Panel{BackColor=tile},32,12,350,500);
+  widgetHint=Caption(widgetHost,"Loading Discord...",12,166,326,110,11,muted);
+  widgetHint.TextAlign=ContentAlignment.MiddleCenter;
+  Act(card,"Open in browser",32,524,169,40,()=>Browse(Community14.Url));
+  var join=Act(card,"Join server",211,524,171,40,()=>Browse(Community14.Invite));
+  join.BackColor=mint;join.ForeColor=bg;
+  discordView.VisibleChanged+=(s,e)=>{
+   if(!discordView.Visible||widgetStarted)return;
+   widgetStarted=true;
+#if WINDOWS_OCR
+   try{WidgetRuntime14.Register();StartWidget14();}
+   catch{WidgetFallback14();}
+#else
+   widgetHint.Text="Use Open in browser to view the official Discord widget on this platform.";
+#endif
+  };
+  var timer=new System.Windows.Forms.Timer{Interval=5000};
+  timer.Tick+=(s,e)=>RefreshCommunity();
+  Shown+=(s,e)=>{timer.Start();RefreshCommunity();};
+  FormClosed+=(s,e)=>timer.Dispose();
+ }
+ void WidgetFallback14(){
+  if(IsDisposed||widgetHost.IsDisposed)return;
+  widgetHint.Text="Discord could not load here. Open the widget in your browser or check Microsoft Edge WebView2.";
+  widgetHint.BringToFront();
+ }
+ async void RefreshCommunity(){
+  if(IsDisposed||communityHome==null||!Visible||WindowState==FormWindowState.Minimized||!home.Visible||communityBusy||DateTime.UtcNow<communityNext)return;
+  communityBusy=true;communityNext=DateTime.UtcNow.AddMinutes(1);
+  try{
+   int count=Community14.Count(await Api.Request("https://discord.com/api/v10/guilds/"+Community14.Server+"/widget.json",null));
+   if(!IsDisposed)communityHome.Text="Discord   /   "+count.ToString("N0")+" online";
+  }catch{if(!IsDisposed)communityHome.Text="Discord community";}
+  finally{communityBusy=false;}
+ }
+}

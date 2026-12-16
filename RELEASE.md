@@ -1,17 +1,10 @@
-## Market redesign
+## Discord community
 
-- See overall price changes, rising and falling item counts, and new limiteds from the past seven days.
-- Switch between All items and Watchlist. Select an item to see its image, Value, RAP, demand and TradeLens score.
-- Explore six price history ranges from one day to all saved history.
-- Click **Compare** to pin an item, then select another to compare their stats.
-- Check public Roblox listings, compare asking prices with assigned Value and open seller profiles.
-
-## Improvements
-
-- The Market layout adapts to compact windows and high-resolution displays.
-- TradeLens keeps up to 150 local price snapshots. The footer shows the actual comparison dates.
-- Use **What if (%)** below the chart to see how a price change would affect your inventory.
+- Click the online count on Home to open the Discord tab. The count refreshes about once a minute while Home is visible.
+- On Windows, view the official dark Discord server widget inside TradeLens. Check online members and public voice channels, or click **Join server**.
+- Use **Retry** or **Open in browser** if the widget cannot load. The macOS and Linux builds open the widget in your browser.
+- You can use the community widget with Rich Presence turned off.
 
 ## Install
 
-Exit the previous version from the system tray first. On Windows, download **TradeLens-v14.0.0.exe** or extract the Windows ZIP. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.
+Exit the previous version from the system tray. On Windows, download **TradeLens-v14.0.2.exe** or extract **TradeLens-v14.0.2.zip**. The embedded widget requires Microsoft Edge WebView2. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.
