@@ -1,5 +1,50 @@
-TradeLens 14.0.2 - Windows
-Exit the older version from the system tray first. Open TradeLens-v14.0.2.exe.
+TradeLens 15.3.0 - Windows
+Exit the older version from the system tray first. Open TradeLens-v15.3.0.exe.
+
+v15.3.0 - Owner search and Planner alternatives
+
+- In Planner > Trade Bot, choose Find owners. Enter a target asset ID for a specific item or use your existing rules. The bot checks up to four target items and three public owners per item each pass, rotating through candidates. It verifies that each proposed bundle comes from one inventory. Roblox may withhold owners, in which case the bot tries public sellers. A listing does not indicate agreement to trade.
+- Auto-send is optional on Windows. It sends one proposal, then stops. Confirmed submissions can trigger a receipt. Use Roblox Outbound to check pending offers before restarting.
+- When assigned values yield no matches, Planner shows labeled RAP alternatives within the same limits. Trade Finder remains available separately for ads.
+
+v15.2.1 - Original interface restored
+
+- Home and navigation use the original layout again. The layout switch has been removed.
+- Open Planner > Trade Bot for item rules and Discord receipts. The loading improvements remain in place.
+- Open Tools > Deals & sales > Rolimon's Deals to see the live page. It loads only when opened. Use Tools > Profit calendar for your recorded changes.
+
+v15.2.0 - Trade Bot item rules
+
+1. Load your account in Planner. Open Trade Bot > Select items / rules. Check available copies, pick a direction and set the minimum estimated gain. Use Add rule for each alternative and Save rules to keep them for this account.
+2. A downgrade exchanges 1-3 copies for more items. An upgrade exchanges 2-4 copies for fewer items. An optional incoming item filter applies to that rule only. You can reuse one group member in a separate downgrade with a higher threshold. Use Load rule, edit and Replace selected to change a rule.
+3. Use saved rules checks enabled rules together. Turn it off to use the original Planner selection and target range. Find owners previews proposals from public inventories. Estimated values use RAP when Value is missing. The matching trade must meet the minimum gain at current prices. A match is not a guarantee of acceptance.
+4. Windows auto-send is opt-in. The highest percentage gain wins, with newer ads breaking ties. The first submission ends the session for every rule, including overlapping groups. Check Outbound before starting another session. Held, hidden, manually added and protected copies are ineligible. If a limited has multiple available copies, select all copies for auto-send to avoid sending the wrong serial.
+5. On Windows, choose Trade Bot > Webhook, save an optional separate Discord URL, and enable Send Discord receipt. Blank uses the Webhooks tab URL. Only confirmed sends generate receipts. Clear and save to remove the override. Other alerts keep their existing destinations.
+6. The sidebar uses the original icon and wordmark at native size. The app shows cached prices during startup refresh, loads older chart history in the background.
+
+v15.1.1 - Roblox sessions and Rolimon's Deals
+
+- Windows Trade Bot > Roblox sign-in offers private login or a saved Roblox session. Sign in on the Roblox page once for the saved option. Roblox controls expiration. Keep the sign-in window open or minimized while using the bot. Closing the window stops scanning.
+- Use saved login only on a trusted Windows account. To remove the saved sign-in from this PC, close the login window, then choose Roblox sign-in > Clear saved Roblox session. This clears the local TradeLens profile only. Auto-send stays off until enabled. Never paste a session cookie into chat or a third-party app.
+
+v15.1.0 - Overview and trading tools
+
+- Scan a watchlist or check individual items under Tools > Deals & sales. Verify the listing before acting. A scan never buys or sends anything.
+- Tools > Profit calendar tracks estimated changes to retained copies between recorded snapshots. Missing days roll forward to the next observation. Click a recorded day for historical holdings. These figures exclude realized proceeds.
+- Tools > Cost & risk saves a per-item average cost for each Planner account. Manually adjust your basis when holdings change. Risk combines position size, projection or hype, weak or unknown demand, and trend.
+- Market radar filters estimates, values and RAP, flags unusual spreads or spikes and shows market breadth. Price history uses locally recorded RAP samples and demand. Daily candles represent observed snapshots. Dream items tracks multiple goals with one primary route.
+- Trade Assistant adds return grades. S+ starts at 10%, S at 7%, A at 3%, B at -2%, C at -5%, D at -10%, and F below that. Incoming projection costs 20 points or hype costs 5. These are heuristics.
+- Reports > Trade ad exports your current Assistant draft to a 1600 x 900 PNG. Names are hidden by default. New limited alerts appear in the local inbox on catalog refresh after a baseline exists.
+
+Trade Bot and Planner thumbnails
+
+1. In Planner, load your Roblox account. Check one to four available items and open Trade Bot. Each suggested upgrade or downgrade now has a thumbnail.
+2. Set the total value you want to receive and a tolerance from 0 to 25%. You can require a specific item by ID or filter by name. Find owners checks public Roblox inventories. The bot uses assigned Value, falling back to RAP. It excludes Robux, projected and hyped items, and estimates below your outgoing total. A match is not a guarantee of profit.
+3. Windows only, optional. Use Roblox sign-in in the bot and sign in to the same account on Roblox. Leave the selected WebView2 session open. Do not paste cookies into TradeLens or share them. Standard Accounts sign-in is separate.
+4. To get Discord receipts, enter the webhook in Webhooks and select Send receipt in Trade Bot. A confirmed trade ID triggers one receipt with the items and estimated values. Receipts work independently of inventory monitoring.
+5. Enabling auto-send and pressing Start authorizes one real offer without another prompt. It checks immediately, then every three minutes for up to 30 minutes. Only verified tradable asset instances are eligible. The bot checks up to 250 inventory entries per side. Choose all available copies of a duplicate item or stay in preview. Auto-send resets after a run. Stop cancels future scans, not an offer already being submitted.
+
+Roblox can block sign-in, require verification or reject offers. Check Outbound on Roblox before restarting after an uncertain result. TradeLens does not automatically accept trades. Use preview mode if you are unsure.
 
 Click the Discord online count on Home to open Discord’s official dark server widget. Windows uses Microsoft Edge WebView2. Use Open in browser if WebView2 is unavailable or you are on macOS or Linux. The Home count refreshes about once a minute and works independently of Rich Presence.
 
@@ -17,7 +62,7 @@ With Roblox open Home > Accounts > Connect with Roblox. Approve access on Roblox
 
  Account center
 
-- Trade Viewer searches saved offers for the selected player and legacy entries. Scan a screenshot, review both sides, then click Save offer in Trade Assistant. Ctrl-click rows to compare. Select a status to mark a completion, decline or reusable template. Counter opens Trade Builder. Risk is an estimate based on the receiving items' scores, projection and hype flags. The Roblox inbox shortcut opens your browser. TradeLens cannot read your private inbox, confirm a sale or submit trades.
+- Trade Viewer searches saved offers for the selected player and legacy entries. Scan a screenshot, review both sides, then click Save offer in Trade Assistant. Ctrl-click rows to compare. Select a status to mark a completion, decline or reusable template. Counter opens Trade Builder. Risk is an estimate based on the receiving items' scores, projection and hype flags. The Roblox inbox shortcut opens your browser. Trade Viewer cannot read your private inbox, confirm a sale or submit trades.
 - Portfolio compares recorded inventory snapshots and separates price changes on retained copies from changes in copy counts. Goal and health indicators are estimates. Completed-trade results use saved estimates and the time each offer was saved. These figures are not realized cash profits. History starts at the first complete sync and keeps up to 160 snapshots, fewer for large inventories.
 - Activity shows observed arrivals, removals and hold changes. Where release dates are unavailable, the app waits for a confirmed inventory change. Unverified copies are excluded from automatic offers. Ownership badges and account history exclude manual additions.
 - Trade ideas uses your available Planner items and a trading style to suggest upgrade and downgrade targets. Dream-item steps are illustrative value milestones. Review the draft before using it.
@@ -52,7 +97,7 @@ Edit a name or asset ID and select the correct suggestion. Delete text to remove
 Analyze trade replaces your draft and clears USD. Cancel preserves the original draft.
 Windows OCR runs locally with an installed OCR language. Some WebP files need a Windows codec.
 No screenshot is uploaded. The resulting draft follows normal TradeLens local autosave.
-This unsigned build does not send trades.
+This build is unsigned.
 
 ## v12.0.1
 
@@ -84,7 +129,7 @@ This unsigned build does not send trades.
 
  Upgrading
 
-Exit the previous version through its system tray menu first. The unsigned Windows app uses .NET Framework 4.8 and the existing local TradeLens settings. Reconfigure any optional Windows sign-in launch path after moving the executable. TradeLens never sends trades.
+Exit the previous version through its system tray menu first. The unsigned Windows app uses .NET Framework 4.8 and the existing local TradeLens settings. Reconfigure any optional Windows sign-in launch path after moving the executable. Only Trade Bot can send offers when explicitly enabled on Windows.
 
 TradeLens for Windows 10/11
 Open TradeLens.exe directly. This unsigned Windows Forms app uses .NET Framework 4.8.
@@ -93,7 +138,7 @@ Check the items you want to give. Under Trade type choose Upgrade to 1 or Downgr
 Two items can downgrade into three or four. Three can downgrade into four. Clear checks restores automatic mode.
 The highlighted rows are totals for the items directly below them. Value and RAP are separate.
 A dash means unavailable and * indicates a partial total. Est. substitutes RAP for missing Value.
-These are possible trades, not live offers. No trades are submitted. No passwords are needed.
+These are possible trades, not live offers. Planner suggestions alone never send trades. No passwords are needed.
 The app stores selection IDs and catalog data under LocalAppData/TradeLens.
 Import JSON accepts the saved response from
 https://api.rolimons.com/items/v2/itemdetails
@@ -119,7 +164,7 @@ Estimated cost uses assigned values or RAP for unvalued items, plus outgoing Rob
 Estimated return includes incoming Robux after a 30% fee, rounded down.
 A difference within 2% of estimated cost is Fair. A larger gain is a Win and a larger deficit is a Loss.
 The notes explain risk and demand separately. USD is an optional manual comparison only.
-The app does not verify ownership, eligibility or acceptance and cannot send trades.
+Local drafts do not verify ownership, eligibility or acceptance.
 
 Version 7 - Current Owners
 Select a limited in Item Search. TradeLens asks Roblox for public owners, 100 copies per page.

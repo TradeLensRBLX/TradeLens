@@ -13,8 +13,8 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 [assembly:System.Reflection.AssemblyTitle("TradeLens")]
-[assembly:System.Reflection.AssemblyInformationalVersion("14.0.2")]
-[assembly:System.Reflection.AssemblyVersion("14.0.2.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("15.3.0")]
+[assembly:System.Reflection.AssemblyVersion("15.3.0.0")]
 
 class Item {
  public string id,name,key,bundle="";
@@ -73,6 +73,14 @@ class Market {
   }
   if(db.Count==0)throw new Exception("No usable catalog items found.");
   return db;
+ }
+ public bool fallback18;
+ public static Market Planner18(IEnumerable<Item> owned,IEnumerable<Item> pool,int spread,int gap,bool rap,int count,bool manual){
+  var m=new Market(owned,pool,spread,gap,rap,count,manual);
+  if(!rap&&m.picks.Count==0&&m.give.Length>0){
+   m=new Market(owned,pool,spread,gap,true,count,manual);m.fallback18=m.picks.Count>0;
+  }
+  return m;
  }
  public Item[] give; public bool upgrade;
  public List<Offer> picks=new List<Offer>();
@@ -134,7 +142,7 @@ class Api {
  internal static HttpClient client=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=16000000};
  public static async Task<string> Request(string url,string body){
   using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,url)){
-   req.Headers.UserAgent.ParseAdd("TradeLens/14.0.2");
+   req.Headers.UserAgent.ParseAdd("TradeLens/15.3.0");
    if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
    using(var r=await client.SendAsync(req)){
     if((int)r.StatusCode==429)throw new Exception("Rate limited. Please wait a minute.");

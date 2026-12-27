@@ -65,6 +65,10 @@ partial class TradeLens {
     if(v.GetValueOrDefault()!=0||Math.Abs(r.GetValueOrDefault())>=2)Alert12(a.name+"    Value "+Pct(v)+"    RAP "+Pct(r));
    }
   }
+  if(extra.seen>0){
+   var releases=LatestLimiteds(db.Values.Concat(unpriced.Values),Reading.Now).Where(x=>x.limitedSince>extra.seen&&x.limitedSince<=marketStamp).ToArray();
+   if(releases.Length>0)Alert12("New limiteds ("+releases.Length+")   "+String.Join(", ",releases.Take(3).Select(x=>x.name)));
+  }
   extra.seen=marketStamp;
  }
  void Inbox12(){

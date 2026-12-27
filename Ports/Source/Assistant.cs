@@ -61,6 +61,13 @@ class Evaluation {
   }else notes.Add("Some demand ratings are missing, so the two sides cannot be reliably compared for demand.");
   foreach(var x in b.Where(x=>x.t==0||x.t==1||x.t==4||x.hyped).Distinct())notes.Add(x.name+" has "+(x.hyped?"a hype flag":"a "+x.Trend.ToLower()+" trend")+". Check its recent sales.");
   notes.Insert(0,QualityNote(a,b,cost,delta,send,ask));
+  if(cost>0){
+   double pct=delta*100d/cost;
+   int penalty=b.Any(x=>x.projected)?20:b.Any(x=>x.hyped)?5:0;
+   double grade=pct-penalty;
+   string letter=grade>=10?"S+":grade>=7?"S":grade>=3?"A":grade>=-2?"B":grade>=-5?"C":grade>=-10?"D":"F";
+   notes.Insert(1,"Grade "+letter+"    /    "+pct.ToString("+0.0;-0.0;0")+"% estimated return"+(penalty==0?".":" minus "+penalty+" points for incoming "+(penalty==20?"projection.":"hype.")));
+  }
  }
 }
 partial class TradeLens {

@@ -33,7 +33,9 @@ static class Thumbs {
   }return map;
  }
  static async Task<Image> Download(string url,int n){
-  var bytes=await Api.client.GetByteArrayAsync(url);
+  var service=System.Net.ServicePointManager.FindServicePoint(new Uri(url));
+  if(service.ConnectionLimit<8)service.ConnectionLimit=8;
+  var bytes=await Api.client.GetByteArrayAsync(url).ConfigureAwait(false);
   using(var stream=new MemoryStream(bytes))using(var src=Image.FromStream(stream))return new Bitmap(src,n,n);
  }
  public static async Task<Image> Avatar(long uid){
@@ -52,7 +54,7 @@ static class Thumbs {
   foreach(var id in ids)retry[id]=DateTime.UtcNow.AddSeconds(60);
   try{
    var links=Links(await Api.Request("https://thumbnails.roblox.com/v1/assets?assetIds="+String.Join(",",ids)+"&size=150x150&format=Png&isCircular=false",null));
-   for(int i=0;i<ids.Length;i+=5)await Task.WhenAll(ids.Skip(i).Take(5).Where(links.ContainsKey).Select(id=>Fetch(id,links[id])));
+   for(int i=0;i<ids.Length;i+=8)await Task.WhenAll(ids.Skip(i).Take(8).Where(links.ContainsKey).Select(id=>Fetch(id,links[id])));
   }catch{}
  }
 }
@@ -111,7 +113,7 @@ partial class TradeLens {
    else if(e.KeyCode==Keys.Enter){if(chosen!=null)AddItem();e.SuppressKeyPress=true;}
    else if(results.Items.Count>0&&(e.KeyCode==Keys.Down||e.KeyCode==Keys.Up)){results.SelectedIndex=Math.Max(0,Math.Min(results.Items.Count-1,results.SelectedIndex+(e.KeyCode==Keys.Down?1:-1)));e.SuppressKeyPress=true;}
   };
-  poll=new Timer{Interval=350};poll.Tick+=(s,e)=>UpdateImages();poll.Start();
+  poll=new Timer{Interval=180};poll.Tick+=(s,e)=>UpdateImages();poll.Start();
   FormClosed+=(s,e)=>poll.Dispose();
  }
  void FilterResults(){
@@ -146,6 +148,13 @@ partial class TradeLens {
   if(marketRows.Visible)ids.AddRange(marketRows.Items.Cast<Item>().Skip(Math.Max(0,marketRows.TopIndex)).Take(marketRows.Height/54+2).Select(x=>x.id));
   if(results.Visible)ids.AddRange(results.Items.Cast<Item>().Skip(Math.Max(0,results.TopIndex)).Take(results.Height/results.ItemHeight+2).Select(x=>x.id));
   if(catalog.Visible&&chosen!=null){ids.Add(chosen.id);preview.Image=Thumbs.Get(chosen.id);}
+  if(targets.Visible){
+   int first=Math.Max(0,targets.FirstDisplayedScrollingRowIndex);
+   for(int i=first;i<Math.Min(targets.Rows.Count,first+targets.DisplayedRowCount(true)+4);i++){
+    var row=targets.Rows[i];var a=row.Tag as Item;if(a==null)continue;
+    ids.Add(a.id);var thumb=Thumbs.Get(a.id);if(row.Cells["Preview"].Value!=thumb)row.Cells["Preview"].Value=thumb;
+   }
+  }
   int start=bag.Visible?Math.Max(0,bag.FirstDisplayedScrollingRowIndex):bag.Rows.Count;
   for(int i=start;i<Math.Min(bag.Rows.Count,start+bag.DisplayedRowCount(true)+2);i++){
    var row=bag.Rows[i];var x=row.Tag as Item;if(x==null)continue;

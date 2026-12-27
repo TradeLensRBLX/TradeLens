@@ -16,7 +16,7 @@ partial class TradeLens {
   reports12=new Panel{Bounds=planner.Bounds,BackColor=bg,Visible=false,Anchor=wide|AnchorStyles.Bottom};Controls.Add(reports12);reports12.SendToBack();
   Caption(reports12,"Trader reports",22,7,424,48,20,ink,true);
   reportKind=Place(reports12,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat},22,72,208,32);
-  reportKind.Items.AddRange(new[]{"Inventory showcase","Trader Wrapped"});reportKind.SelectedIndex=0;
+  reportKind.Items.AddRange(new[]{"Inventory showcase","Trader Wrapped","Trade ad"});reportKind.SelectedIndex=0;
   reportRange=Place(reports12,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat},241,72,183,32);
   reportRange.Items.AddRange(new[]{"This month","Last month","This year","All time"});reportRange.SelectedIndex=0;
   anonymous12=Place(reports12,new CheckBox{Text="Hide name and avatar",Checked=true,ForeColor=ink},447,69,265,32);
@@ -67,12 +67,54 @@ partial class TradeLens {
   var rows=PeriodOffers();coach12.Text=CoachText(rows);
   bool wrap=reportKind.SelectedIndex==1;
   reportNote.Text=wrap?"Based on your local journal across all accounts, grouped by save date. Saved estimates exclude USD.":"This card shows your current Planner list, including manual edits. The period selector applies to the coach and Wrapped.";
+  if(reportKind.SelectedIndex==2){
+   reportNote.Text="Uses your current Trade Assistant draft. Robux shown before fees. USD excluded. Exporting creates a local PNG only.";
+   coach12.Text="Edit both sides in Trade Assistant, then come back here. Check the amounts and your privacy setting before sharing.";
+   var pending=halves.SelectMany(h=>h.Filled).Select(x=>x.id).Distinct().Where(Thumbs.Needs).ToArray();
+   DrawAd15();
+   if(!sample&&pending.Length>0)await Thumbs.Batch(pending);
+   if(!IsDisposed&&serial==cardVersion&&reports12.Visible)DrawAd15();
+   return;
+  }
   DrawReport(rows,wrap);
   if(!wrap&&!sample){
    var ids=Holdings.OrderByDescending(x=>x.Price).Select(x=>x.id).Distinct().Take(6).Where(Thumbs.Needs).ToArray();
    if(ids.Length>0)await Thumbs.Batch(ids);
    if(!IsDisposed&&serial==cardVersion&&reports12.Visible)DrawReport(rows,wrap);
   }
+ }
+ void DrawAd15(){
+  var bmp=new Bitmap(1600,900);
+  using(var g=Graphics.FromImage(bmp)){
+   g.Clear(Color.FromArgb(20,23,30));g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+   Action<string,int,int,int,int,Color> line=(text,x,y,w,size,c)=>{
+    using(var font=new Font("Segoe UI",size,FontStyle.Bold,GraphicsUnit.Pixel))
+    using(var brush=new SolidBrush(c))
+    using(var fmt=new StringFormat{FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter})
+     g.DrawString(text,font,brush,new RectangleF(x,y,w,size*1.6f),fmt);
+   };
+   g.DrawIcon(Icon,new Rectangle(56,41,64,64));
+   line("TradeLens    /    Trade ad",143,44,800,42,Color.White);
+   if(!anonymous12.Checked&&!String.IsNullOrWhiteSpace(currentUser))line("@"+currentUser,1000,52,530,35,Color.LightSteelBlue);
+   for(int j=0;j<2;j++){
+    var side=halves[j];int left=57+755*j;
+    Color accent=j==0?Color.FromArgb(121,183,255):Color.FromArgb(103,226,185);
+    line(j==0?"OFFERING":"LOOKING FOR",left,148,690,32,accent);
+    int y=212;
+    foreach(var x in side.Filled){
+     using(var bg=new SolidBrush(Color.FromArgb(35,40,50)))g.FillRectangle(bg,left,y,721,115);
+     var image=sample?Thumbs.Sample(x.id):Thumbs.Get(x.id);
+     if(image!=null&&image!=Thumbs.blank)g.DrawImage(image,left+14,y+6,103,103);
+     line(x.name,left+135,y+13,570,30,Color.White);
+     line("Value  "+Market.Number(x.value)+"      RAP  "+Market.Number(x.rap),left+135,y+60,568,24,Color.LightSteelBlue);
+     y+=125;
+    }
+    if(side.Filled.Length==0)line("No items selected",left,240,701,30,Color.LightSteelBlue);
+    line("Est. items   "+Num(side.Filled.Sum(x=>x.Price))+"     +     "+Num((long)side.Cash)+" Robux",left,735,725,30,accent);
+   }
+   line(DateTime.Today.ToString("MMM d, yyyy")+"     /     RAP fills missing values. Robux shown before fees.",57,833,1485,25,Color.LightSteelBlue);
+  }
+  var old=card12.Image;card12.Image=bmp;if(old!=null)old.Dispose();
  }
  void DrawReport(List<SavedOffer> rows,bool wrap){
   var bmp=new Bitmap(1600,900);
@@ -114,7 +156,7 @@ partial class TradeLens {
   var old=card12.Image;card12.Image=bmp;if(old!=null)old.Dispose();
  }
  void SaveCard(){
-  using(var dialog=new SaveFileDialog{Filter="PNG image|*.png",FileName=reportKind.SelectedIndex==1?"Trader-Wrapped.png":"Inventory-Showcase.png"}){
+  using(var dialog=new SaveFileDialog{Filter="PNG image|*.png",FileName=reportKind.SelectedIndex==2?"Trade-Ad.png":reportKind.SelectedIndex==1?"Trader-Wrapped.png":"Inventory-Showcase.png"}){
    if(dialog.ShowDialog(this)!=DialogResult.OK)return;
    try{card12.Image.Save(dialog.FileName,ImageFormat.Png);reportNote.Text="Saved a 1600 × 900 PNG to "+dialog.FileName;}
    catch{reportNote.Text="Could not save the image. Choose a writable folder.";}

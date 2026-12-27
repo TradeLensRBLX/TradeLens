@@ -1,10 +1,16 @@
-## Discord community
+## Trade Bot
 
-- Click the online count on Home to open the Discord tab. The count refreshes about once a minute while Home is visible.
-- On Windows, view the official dark Discord server widget inside TradeLens. Check online members and public voice channels, or click **Join server**.
-- Use **Retry** or **Open in browser** if the widget cannot load. The macOS and Linux builds open the widget in your browser.
-- You can use the community widget with Rich Presence turned off.
+- Select your outgoing items and create upgrade or downgrade rules. Reuse a group member in a separate trade with a higher minimum gain.
+- Find owners checks public Roblox owners, sellers and inventories. You can ask for a specific item. No trade ad is required. Owners have not agreed to these proposals.
+- Preview by default or opt into Windows auto-send. The first submission ends the session. Review your selections and check Roblox Outbound before restarting.
+- Choose private or saved Roblox sign-in on Windows. Route confirmed trade receipts to a separate Discord webhook.
 
-## Install
+## Planner and market
 
-Exit the previous version from the system tray. On Windows, download **TradeLens-v14.0.2.exe** or extract **TradeLens-v14.0.2.zip**. The embedded widget requires Microsoft Edge WebView2. The executable is unsigned. Experimental macOS and Linux builds require Wine and Mono respectively.
+- See item thumbnails and clearly labeled RAP alternatives when no assigned-value combination fits.
+- Review trade grades, export trade ads, track average costs and multiple goals, and explore price history and the profit calendar.
+- The original interface is back. Find Rolimon's Deals in Tools > Deals & sales. Recent history loads first and older snapshots load in the background.
+
+## Installation
+
+Exit the older app from the system tray before opening TradeLens-v15.3.0.exe. Windows builds are unsigned. The experimental macOS and Linux builds support trade previews only. Private inventories, trading restrictions and rate limits may prevent matches. Estimates are not guaranteed profits.

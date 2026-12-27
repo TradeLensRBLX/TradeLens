@@ -61,7 +61,12 @@ static class LimitedIndex {
   return json.Serialize(doc);
  }
  public static async Task<string> Live(){
-  string raw=await Api.Catalog(Api.Request);
-  try{return Merge(raw,await Api.Request(CatalogPage,null));}catch{return raw;}
+  var page=OptionalPage17();
+  string raw=await Api.Catalog(Api.Request).ConfigureAwait(false);
+  if(await Task.WhenAny(page,Task.Delay(2500)).ConfigureAwait(false)!=page)return raw;
+  try{string html=await page.ConfigureAwait(false);return html==null?raw:Merge(raw,html);}catch{return raw;}
+ }
+ static async Task<string> OptionalPage17(){
+  try{return await Api.Request(CatalogPage,null).ConfigureAwait(false);}catch{return null;}
  }
 }

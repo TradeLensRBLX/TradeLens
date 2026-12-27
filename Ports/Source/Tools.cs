@@ -10,6 +10,10 @@ using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 
 class ExtraSettings {
+ public BotRule17[] rules17=new BotRule17[0];public string receipt17="";
+ public string[] goals15=new string[0];
+ public Dictionary<string,long> basis15=new Dictionary<string,long>();
+ public long botTarget;public int botTolerance=5;public string botWanted="";public bool botNotify;
  public Account12[] players=new Account12[0];public string[] inbox=new string[0];public int unread;public long seen;public string[][] undo12=new string[0][];
  public string[] locked=new string[0],banned=new string[0];public string partner="",builderQuery="";public int strategy,reportRange;
  public int split=0;public string[] accounts=new string[0],practice=new string[0],compare=new string[0];
@@ -55,16 +59,16 @@ partial class TradeLens {
  ExtraSettings extra=new ExtraSettings();
  Panel toolsPage,desk;Button[] toolNav;Label toolInfo,toolFoot;int toolIndex,toolVersion;
  TextBox toolQuery;ListBox suggestions;Item focusItem;
- string[] sections={"Trade finder","Deals & sales","Compare items","Heatmap","Portfolio","Trade simulator","Alert settings","Accounts & app"};
+ string[] sections={"Trade finder","Deals & sales","Compare items","Heatmap","Portfolio","Trade simulator","Alert settings","Accounts & app","Profit calendar","Cost & risk","Market radar","Price history","Dream items"};
  List<TradeAd> ads;DateTime adTime;
  void SetupTools(){
   toolsPage=new Panel{Bounds=planner.Bounds,Visible=false,Anchor=wide|AnchorStyles.Bottom,BackColor=bg};
   Controls.Add(toolsPage);toolsPage.SendToBack();
   Caption(toolsPage,"Tools",22,5,170,46,20,ink,true);
   toolNav=new Button[sections.Length];
-  for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,61+47*i,176,40,()=>SelectTool(k));}
-  source=Caption(toolsPage,"",22,449,175,78,9,muted);
-  Caption(toolsPage,"TradeLens   /   v14.0.2",22,532,175,38,10,muted,true);
+  for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,59+30*i,176,28,()=>SelectTool(k));}
+  source=Caption(toolsPage,"",22,451,175,77,9,muted);
+  Caption(toolsPage,"TradeLens   /   v15.3.0",22,532,175,38,10,muted,true);
   desk=Place(toolsPage,new Panel{BackColor=panel},212,61,896,527);desk.Anchor=wide;
   toolInfo=Caption(toolsPage,"",212,5,475,45,15,ink,true);
   toolQuery=Place(toolsPage,new TextBox{BackColor=tile,ForeColor=ink,Font=new Font("Segoe UI",11),BorderStyle=BorderStyle.FixedSingle},693,14,415,32);
@@ -99,12 +103,13 @@ partial class TradeLens {
   toolIndex=page;ColorRail();toolVersion++;suggestions.Hide();
   while(desk.Controls.Count>0)desk.Controls[0].Dispose();
   toolInfo.Text=sections[page];toolFoot.Text="Search by item name, acronym or ID at the top right.";
-  toolQuery.Visible=page<3||page==5||page==6;
+  toolQuery.Visible=page<3||page==5||page==6||page==11||page==12;
   toolQuery.Text=focusItem==null?"":focusItem.name;suggestions.Hide();
   if(page<6&&db.Count==0)Note("Load the catalog with Refresh to use these tools.",15,15,840);
   else switch(page){
    case 0:Finder();break;case 1:Sales();break;case 2:Comparison();break;case 3:Heatmap();break;
    case 4:Portfolio();break;case 5:Practice();break;case 6:AlertSettings();break;case 7:AppSettings();break;
+   case 8:Calendar15();break;case 9:Basis15();break;case 10:Radar15();break;case 11:Candles15();break;case 12:Goals15();break;
   }
   RememberLayout(desk);FitGrid(desk,896,527);StyleTools();
  }
@@ -176,7 +181,7 @@ partial class TradeLens {
   var title=Note("Select a limited, then check public Roblox listings and resale volume.",16,8,860,41,true);
   var grid=Sheet(104,310,"Item","Lowest R$","Value","RAP","vs estimate","7d sales","Activity");
   var detail=Note("Discounts compare the lowest returned listing to Value, or RAP if unvalued.",16,416,850,49);
-  var single=Do("Check item",16,54,141,()=>{});var multi=Do("Check watchlist (5)",168,54,201,()=>{});
+  var single=Do("Check item",16,54,141,()=>{});var multi=Do("Scan watchlist",168,54,201,()=>{});
   Note("Min. discount %",390,55,130);var min=NumberBox(519,57,95,0,100,extra.discount);min.ValueChanged+=(s,e)=>extra.discount=(int)min.Value;
   Func<Item[],Task> scan=async items=>{
    single.Enabled=multi.Enabled=false;grid.Rows.Clear();int deals=0;
@@ -189,18 +194,19 @@ partial class TradeLens {
      if(!x.id.StartsWith("b:"))try{vol=Volume(await Api.Request("https://economy.roblox.com/v1/assets/"+x.id+"/resale-data",null),DateTime.UtcNow);}catch{}
      if(version!=toolVersion||IsDisposed)return;
      if(vol>=0)volumes[x.id]=vol;
-     var delta=PriceChange(x.Price,price);bool deal=delta.HasValue&&delta.Value<=-(double)min.Value&&!x.projected;
+     var delta=PriceChange(x.Price,price);bool deal=price>0&&delta.HasValue&&delta.Value<=-(double)min.Value&&!x.projected;
      if(deal)deals++;
      int i=grid.Rows.Add(x.name,Market.Number(price),Market.Number(x.value),Market.Number(x.rap),Pct(delta),vol<0?"—":Num(vol),vol<0?"Unknown":vol>=70?"High":vol>=7?"Medium":"Low");
-     grid.Rows[i].Tag=x;grid.Rows[i].Cells[4].Style.ForeColor=themes[7][x.projected?8:deal?6:3];
+     grid.Rows[i].Tag=x;if(deal)grid.Rows[i].Cells[0].Value="Deal   /   "+x.name;grid.Rows[i].Cells[4].Style.ForeColor=themes[7][x.projected?8:deal?6:3];
      if(items.Length>1)await Task.Delay(1000);
     }
     if(version==toolVersion&& !IsDisposed)detail.Text=items.Length==0?"Watch an item first in Market.":deals+" qualifying deals. Projected items excluded. A dash means the source returned no usable data.";
    }finally{if(!single.IsDisposed)single.Enabled=multi.Enabled=true;}
   };
-  single.Click+=async(s,e)=>await scan(new[]{item});multi.Click+=async(s,e)=>await scan(stars.Where(db.ContainsKey).Take(5).Select(id=>db[id]).ToArray());
+  single.Click+=async(s,e)=>await scan(new[]{item});multi.Click+=async(s,e)=>await scan(stars.Where(db.ContainsKey).Select(id=>db[id]).ToArray());
   Do("Open listing",16,473,170,()=>{if(grid.CurrentRow!=null){var target=(Item)grid.CurrentRow.Tag;Browse(target.id.StartsWith("b:")?"https://www.roblox.com/bundles/"+target.bundle:"https://www.roblox.com/catalog/"+target.id);}});
+  Do("Rolimon's Deals",340,473,192,OpenDeals16);
   Do("Compare",198,473,130,()=>{if(grid.CurrentRow!=null){focusItem=(Item)grid.CurrentRow.Tag;SelectTool(2);}});
-  toolFoot.Text="High activity means 70+ reported sales in 7 days. Medium means 7–69. Watchlist scans check up to five items.";
+  toolFoot.Text="High activity means 70+ reported sales in 7 days. Medium means 7–69. Switch tools to stop scanning.";
  }
 }

@@ -70,7 +70,11 @@ partial class TradeLens:Form {
   AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(1130,720);MinimumSize=SizeFromClientSize(new Size(1130,670));
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  Put(new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,AccessibleName="TradeLens logo"},21,17,32,32);
+  using(var stream=typeof(TradeLens).Assembly.GetManifestResourceStream("Brand32.png"))
+  using(var image=new Bitmap(stream)){
+   var brand=Put(new PictureBox{Image=new Bitmap(image),SizeMode=PictureBoxSizeMode.CenterImage,AccessibleName="TradeLens logo"},21,17,32,32);
+   brand.Disposed+=(s,e)=>brand.Image.Dispose();
+  }
   using(var stream=typeof(TradeLens).Assembly.GetManifestResourceStream("Wordmark.png"))
   using(var logo=Image.FromStream(stream)){
    var wordmark=Put(new PictureBox{Image=new Bitmap(logo),SizeMode=PictureBoxSizeMode.CenterImage,AccessibleName="TradeLens"},56,12,148,42);
@@ -105,20 +109,24 @@ partial class TradeLens:Form {
   Btn("Clear inventory",166,652,144,()=>{if(!busy&&(owned.Count>0||currentUid>=0)&&MessageBox.Show("Clear this Planner list and disconnect automatic syncing? Your Roblox account will not change.","TradeLens",MessageBoxButtons.YesNo)==DialogResult.Yes){ClearPlanner();}});
   Btn("How it works",319,652,119,Guide);
   Txt("Check items to choose an offer. Clear checks for automatic mode.",22,687,416,27,9,muted);
-  action=Txt("",465,261,643,32,14,mint,true);
+  Btn("Trade Bot",983,259,125,OpenBot15,true);
+  action=Txt("",465,261,511,32,14,mint,true);
   detail=Txt("",465,292,643,22,9,muted);
   Txt("YOU GIVE",465,314,115,27,9,muted,true);
   giveTotals=Txt("",583,314,525,27,10,ink,true);
   give=Grid(465,343,643,126,false);give.Anchor=wide;
   summary=Txt("",465,469,643,27,12,ink,true);
   targets=Grid(465,497,643,149,false);targets.Anchor=wide|AnchorStyles.Bottom;
+  targets.Columns.Add(new DataGridViewImageColumn{Name="Preview",Width=42,HeaderText="",ImageLayout=DataGridViewImageCellLayout.Zoom,ReadOnly=true,DisplayIndex=0});
+  targets.Columns["Preview"].DefaultCellStyle.NullValue=null;
+  targets.Columns["Preview"].DisplayIndex=0;
   Txt("Similarity",465,647,114,25,9,muted);
   Txt("Max gap",578,647,101,25,9,muted);
   Txt("Trade type",688,647,196,25,9,muted);
   spread=Drop(465,102,new[]{"5%","10%","20%","30%","50%"},2);
   gap=Drop(578,99,new[]{"0%","3%","5%","10%","15%"},2);
   size=Drop(688,195,new[]{"Automatic"},0);
-  rap=Put(new CheckBox{Text="RAP-only targets",Checked=true,ForeColor=ink},895,672,207,35);
+  rap=Put(new CheckBox{Text="Include RAP-only targets",Checked=true,ForeColor=ink},895,672,207,35);
   rap.CheckedChanged+=(s,e)=>Plan();
   destination=null;Plan();SetupThemes();SetupTray();SetupInputs();SetupSync();SetupRail();StartExtras();Shown+=(s,e)=>RefreshData();
  }
@@ -135,7 +143,7 @@ partial class TradeLens:Form {
   PaintTree(dialog,themes[0]);return dialog;
  }
  void Guide(){
-  MessageBox.Show("Load an inventory to see its profile above the planner. Open Item Search to find limiteds. Type in the item search box and select a result to preview it, then click Add.\n\nUse a public Roblox username or search the catalog. Add multiple copies separately. Check the boxes in the Use column to choose your offer. Highlighting a row only selects it for removal.\n\nAutomatic mode uses the highest group of four within the similarity range, or downgrades the largest item. At 20%, the largest is at most 1.2 times the smallest. For two or three checked copies, choose a Trade type to upgrade or downgrade. A downgrade uses the combined estimate of every checked copy. Similarity applies to the items you receive.\n\nThe gap is the maximum estimated value you give up on an upgrade or ask for above your item on a downgrade. Demand, trend, assigned values and better differences raise rankings. Hype reduces them. Projected targets are excluded. Downgrades consider up to 36 candidates per size.\n\nRAP means recent average price. Partial totals omit missing figures. Est. uses RAP when Value is missing. These are ideas, not verified offers. Check item holds and sales before trading. Selection and catalog are stored locally. No trades are submitted.","TradeLens   /   Guide");
+  MessageBox.Show("Load an inventory to see its profile above the planner. Open Item Search to find limiteds. Type in the item search box and select a result to preview it, then click Add.\n\nUse a public Roblox username or search the catalog. Add multiple copies separately. Check the boxes in the Use column to choose your offer. Highlighting a row only selects it for removal.\n\nAutomatic mode uses the highest group of four within the similarity range, or downgrades the largest item. At 20%, the largest is at most 1.2 times the smallest. For two or three checked copies, choose a Trade type to upgrade or downgrade. A downgrade uses the combined estimate of every checked copy. Similarity applies to the items you receive.\n\nThe gap is the maximum estimated value you give up on an upgrade or ask for above your item on a downgrade. Demand, trend, assigned values and better differences raise rankings. Hype reduces them. Projected targets are excluded. Downgrades consider up to 36 candidates per size.\n\nRAP means recent average price. Partial totals omit missing figures. Est. uses RAP when Value is missing. These are ideas, not verified offers. Check item holds and sales before trading. Selection and catalog are stored locally. Trade Bot can send one offer when auto-send is explicitly enabled.","TradeLens   /   Guide");
  }
  void State(){
 
@@ -157,11 +165,21 @@ partial class TradeLens:Form {
    }else{
     if(DateTime.UtcNow-last<TimeSpan.FromSeconds(90))throw new Exception("Wait 90 seconds between refreshes.");
     last=DateTime.UtcNow;
-    string raw=await LimitedIndex.Live();
+    var pending17=System.Threading.Tasks.Task.Run(()=>LimitedIndex.Live());
+    if(!sample&&real.Count==0&&File.Exists(cache)&&!pending17.IsCompleted){
+     try{
+      real=ReadPrices(File.ReadAllText(cache));
+      info="Offline cache   /   "+File.GetLastWriteTime(cache).ToString("g")+"   /   Updating...";
+      CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(cache)).ToUnixTimeSeconds());
+      ResetItems();
+     }catch{source.Text="Waiting for current prices.";}
+    }
+    string raw=await pending17;
+    if(IsDisposed)return;
     real=ReadPrices(raw);info="Rolimon’s   ·   "+real.Count.ToString("N0")+" items   ·   "+DateTime.Now.ToString("g");
     try{Directory.CreateDirectory(folder);File.WriteAllText(cache,raw);stamp=new DateTimeOffset(File.GetLastWriteTimeUtc(cache)).ToUnixTimeSeconds();}catch{}
    }
-   CatalogStamp(stamp);sample=false;ResetItems();if(legacyCatalog)Notice("Legacy prices loaded. Refresh in 90 seconds for newer items.",true);
+   sample=false;CatalogStamp(stamp);ResetItems();if(legacyCatalog)Notice("Legacy prices loaded. Refresh in 90 seconds for newer items.",true);
   }catch(Exception ex){
    if(real.Count==0&&File.Exists(offlineCatalog))try{real=ReadPrices(File.ReadAllText(offlineCatalog),offlineCatalog!=cache);info="Offline cache   ·   "+File.GetLastWriteTime(offlineCatalog).ToString("g");if(!sample){CatalogStamp(new DateTimeOffset(File.GetLastWriteTimeUtc(offlineCatalog)).ToUnixTimeSeconds());ResetItems();}}catch{}
    if(real.Count==0&&!sample){LimitedIndex.FillSearch(real,unpriced);FilterResults();}
@@ -182,7 +200,7 @@ partial class TradeLens:Form {
   string name=user.Text.Trim().TrimStart('@');
   busy=true;State();Notice("Reading public collectibles…");
   try{
-   var api=new Api();await api.Load(name,Api.Request);
+   var api=new Api();await System.Threading.Tasks.Task.Run(()=>api.Load(name,Api.Request));
    if(!IsDisposed){Hub.active=0;ApplyInventory(name,api,true);}
   }catch(Exception ex){Notice(ex.Message,true);}
   finally{busy=false;State();RefreshHome();if(activeTab=="Insights")Insights(insightIndex);}
@@ -219,6 +237,7 @@ partial class TradeLens:Form {
   string v=Market.Number(item.value),r=Market.Number(item.rap);
   int i=grid==bag?grid.Rows.Add(false,Thumbs.blank,name,v,r):grid.Rows.Add(name,v,r,item.Demand,item.Trend);
   if(grid==bag&&Locked(item)){grid.Rows[i].Cells[0].ReadOnly=true;grid.Rows[i].Cells["Limited"].Value="[Locked] "+item.name;}
+  if(grid==targets){grid.Rows[i].Height=38;grid.Rows[i].Cells["Preview"].Value=sample?Thumbs.Sample(item.id):Thumbs.Get(item.id);}
   grid.Rows[i].Tag=item;if(grid==bag&&sample)grid.Rows[i].Cells[1].Value=Thumbs.Sample(item.id);
   grid.Rows[i].Cells["Limited"].ToolTipText=item.name+(item.projected?"  • Projected":"")+(item.hyped?"  • Hyped":"");
   if(item.projected)grid.Rows[i].DefaultCellStyle.ForeColor=themes[1][8];
@@ -259,7 +278,7 @@ partial class TradeLens:Form {
   bool manual=selected.Count>0;
   int receive=ReturnCount();
   if(!manual&&!Unlocked().Any()){action.Text="All items locked";detail.Text="Unlock an item in Trade Builder.";return;}
-  var m=new Market(manual?selected:Unlocked().ToList(),db.Values.Where(x=>!Blocked(x)),Percent(spread),Percent(gap),rap.Checked,receive,manual);
+  var m=Market.Planner18(manual?selected:Unlocked().ToList(),db.Values.Where(x=>!Blocked(x)),Percent(spread),Percent(gap),rap.Checked,receive,manual);
   bool up=m.upgrade;size.Enabled=manual?selected.Count<4:!up;
   action.Text=(manual?"Manual":"Automatic")+"   /   "+(up?"Upgrade "+m.give.Length+" items into one":"Downgrade "+m.give.Length+" into "+(receive==0?"2–4":receive.ToString()));
   detail.Text=m.give.Any(x=>x.projected)?"Projected item in your offer. Check recent sales.":manual?"Using only the checked copies. Clear checks to return to your chart.":up?"Four items fit your similarity range.":"No matching group of four. Offering your highest-priced item.";
@@ -274,7 +293,7 @@ partial class TradeLens:Form {
    detail.Text=(Copies.unknown?"Preview only. Hold status unverified. ":"Preview only until the hold expires. ")+(up?(m.give.Any(x=>x.projected)?"Projected item.":""):detail.Text);
   }
   give.ClearSelection();
-  summary.Text=m.picks.Count==0?"No matches. Try a wider gap or another selection.":"You receive   /   "+m.picks.Count+" ranked "+(m.picks.Count==1?"option":"options");
+  summary.Text=m.fallback18?"You receive   /   "+m.picks.Count+" alternatives using RAP estimates":m.picks.Count==0?"No match in range. Widen Max gap or change the item count.":"You receive   /   "+m.picks.Count+" ranked "+(m.picks.Count==1?"option":"options");
   long cost=m.give.Sum(x=>x.Price);int rank=0;
   foreach(var offer in m.picks){
    long delta=offer.total-cost;

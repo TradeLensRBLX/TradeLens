@@ -53,6 +53,13 @@ class Tests{
  Check(db["22"].rap==800&&db["22"].value==1000&&db["23"].Price==2000,"Value and RAP parsing");
  var m=new Market(new[]{db["22"],db["22"]},db.Values,20,5,true,0,true);
  Check(m.picks.Count==1&&m.picks[0].items[0].id=="23","manual pair, RAP fallback and projected exclusion");
+ var amber=new Item{id="3023",name="Amber Crystal Circlet",value=-1,rap=3023};
+ var lows=new[]{new Item{id="71",value=-1,rap=1550},new Item{id="72",value=-1,rap=1600},new Item{id="73",value=-1,rap=1680,projected=true}};
+ var plan18=Market.Planner18(new[]{amber},lows,20,15,false,0,false);
+ Check(plan18.fallback18&&plan18.picks.Single().total==3150,"Amber Crystal Circlet 3023 with RAP disabled and 15 percent gap");
+ Check(!Market.Planner18(new[]{amber},lows,20,0,false,0,false).picks.Any(),"Planner keeps requested gap");
+ lows[0].value=1550;lows[1].value=1600;
+ Check(!Market.Planner18(new[]{amber},lows,20,15,false,0,false).fallback18,"Planner prefers assigned values");
  Api api=new Api();int pageIndex=0;
  string[] pages={"{\"data\":[{\"id\":123}]}","{\"data\":[{\"assetId\":22,\"userAssetId\":1},{\"assetId\":22,\"userAssetId\":2}],\"nextPageCursor\":\"abc\"}","{\"data\":[{\"assetId\":22,\"userAssetId\":1},{\"assetId\":23,\"isOnHold\":true}]}"};
  api.Load("Test",(url,body)=>Task.FromResult(pages[pageIndex++])).Wait();
@@ -72,15 +79,18 @@ class Tests{
 
  var bag=(DataGridView)field(w,"bag");var give=(DataGridView)field(w,"give");var targets=(DataGridView)field(w,"targets");
  Check(give.Rows.Count==4&&targets.Rows.Count>0,"automatic upgrade");
+ Check(targets.Rows[1].Cells["Preview"].Value is Image&&targets.Rows[0].Cells["Preview"].Value==null,"upgrade image and clean summary row");
  for(int i=0;i<4;i++){
  bag.Rows[i].Cells[0].Value=true;Check(give.Rows.Count==i+1&&targets.Rows.Count>0,"selected "+(i+1));}
  call(w,"ClearChecks");Check(give.Rows.Count==4&&((Label)field(w,"action")).Text.StartsWith("Automatic"),"restore automatic");
  w.GetType().GetField("busy",flags).SetValue(w,true);w.StartPosition=FormStartPosition.Manual;w.Location=new Point(-3000,-2000);w.ShowInTaskbar=false;w.Show();Application.DoEvents();using(var b=new Bitmap(w.Width,w.Height)){w.DrawToBitmap(b,new Rectangle(Point.Empty,w.Size));b.Save("preview.png");}
  w.CheckRestorePaint(Check);w.CheckScale(Check);w.TestScanner(Check);w.CheckV12(Check);w.TestMarket(Check);
+ w.BotCheck15(Check);
  var mode=(ComboBox)field(w,"size");
  bag.Rows[0].Cells[0].Value=true;bag.Rows[1].Cells[0].Value=true;
  foreach(int n in new[]{3,4,4}){
   mode.SelectedItem="Downgrade to "+n;
+  Check(targets.Rows.Cast<DataGridViewRow>().Where(r=>r.Tag is Item).All(r=>r.Cells["Preview"].Value is Image),"downgrade images");
   int k=give.Rows.Count;
   long cost=k==2?2050:3150;
   Check(targets.Rows.Count>0&&targets.Rows.Count%(n+1)==0&&mode.Text=="Downgrade to "+n,"return count "+k+" to "+n);
@@ -413,7 +423,7 @@ partial class TradeLens {
   check(PracticeSwap()&&extra.practice.Single()=="1"&&owned.First()==one&&!PracticeSwap(),"practice inventory isolated");
   ClearTrade();
   extra.compare=new[]{"0","1","2"};
-  for(int i=0;i<8;i++){
+  for(int i=0;i<sections.Length;i++){
    OpenTools(i);Application.DoEvents();
    check(toolsPage.Visible&&desk.Controls.Count>0,"tools page "+sections[i]);
    using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("tools"+i+".png");}
@@ -478,6 +488,12 @@ partial class TradeLens {
   journal[0].completed=true;reportKind.SelectedIndex=1;
   check(PeriodOffers().Count==1&&coach12.Text.Contains("fees")&&card12.Image.Width==1600&&card12.Image.Height==900,"wrapped and coach");
   reportRange.SelectedIndex=1;check(PeriodOffers().Count==0,"report period");
+  reportKind.SelectedIndex=2;check(card12.Image.Width==1600&&reportNote.Text.Contains("draft"),"Trade ad preview");
+  var before15=new Snapshot13();before15.count["a"]=3;before15.price["a"]=100;
+  var after15=new Snapshot13();after15.count["a"]=2;after15.price["a"]=115;after15.count["b"]=1;after15.price["b"]=1000;
+  check(Changes15(before15,after15)==30,"Exclude incoming and removed copies from calendar");
+  var old15=new PriceFrame();old15.prices["item"]=new long[]{100,110};
+  check(old15.Get("item",2)==-1&&Flag15(new Item{rap=125},100)=="RAP spike","Legacy price history and spike threshold");
   reportRange.SelectedIndex=0;reportKind.SelectedIndex=0;
   journal.Clear();ClearTrade();Switch(false);ClientSize=original;ArrangeRail();
  }
@@ -493,11 +509,17 @@ partial class TradeLens {
   RefreshHome();
   check(recent.Length==7&&recent[0]==db["1"]&&recent.Last()==db["7"],"newest limiteds exclude missing and future dates");
   releasePage=1;check(HomeIds().Take(3).SequenceEqual(new[]{"4","5","6"}),"next page thumbnails");releasePage=0;
+  clearing16=true;Run15();check(!running15,"No scan during session cleanup");clearing16=false;
   foreach(int width in new[]{1130,1304,1450}){
    PreviewLayout(width,width!=1450?670:836);
    check(nav12.All(b=>!b.Bounds.IntersectsWith(bell.Bounds))&&timeline.Height>150,"dashboard "+width);
    using(var b=new Bitmap(Width,Height)){DrawToBitmap(b,new Rectangle(Point.Empty,Size));b.Save("home"+width+".png");}
   }
+  check(DealsPage16(DealsUrl16)&&!DealsPage16("https://example.org/deals")&&!DealsPage16("http://www.rolimons.com/deals")&&!DealsPage16("https://www.rolimons.com/login"),"Deals address restrictions");
+  check(reviewHome.Visible&&summaryHome.Visible&&accountsHome.Visible&&moreHome.Visible&&communityHome.Visible,"Original Home actions");
+  check(sideLinks.All(b=>b.Visible)&&groups.All(g=>g.Visible)&&nav12.All(b=>b.Left>=0),"Original sidebar");
+  check(feed16==null,"Home does not load deals");
+  OpenDeals16();check(feed16.Visible,"Deals opens on demand");feed16.Close();
   var a=db["0"];var b1=db["1"];
   var breakdown=new System.Collections.Generic.List<string>();
   check(Rate12(a,breakdown)<=100&&breakdown.Count==7,"score breakdown");

@@ -23,3 +23,5 @@ Ports/Source/*.png
 *.tar.gz
 *.deb
 preferences.json
+!Source/Brand32.png
+!Ports/Source/Brand32.png

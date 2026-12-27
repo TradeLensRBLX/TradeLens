@@ -12,7 +12,7 @@ Roblox sign-in is optional in builds that offer it. Public lookups and manual pl
 
 ## 2. You control every trade
 
-**TradeLens does not send, accept, decline or cancel Roblox trades.** A draft, counteroffer, screenshot analysis or status you save in TradeLens is a local planning record. Marking an offer completed or declined does not change its status on Roblox.
+**On Windows, enabling Trade Bot auto-send and starting a scan authorizes one matching offer without further confirmation.** Stop prevents future submissions and does not cancel an offer in progress. Check Roblox for the actual status. TradeLens does not accept, decline or cancel trades. A draft, counteroffer, screenshot analysis or status you save in TradeLens is a local planning record. Marking an offer completed or declined does not change its status on Roblox.
 
 Value, recent average price (RAP), risk scores, demand ratings, hold information and win/loss labels are estimates or observations. Prices can change, inventory updates may lag, and screenshot recognition can misread an item or amount. A missing copy alone does not establish that it was sold or traded.
 

@@ -8,9 +8,9 @@ using System.Collections.Generic;
 class PriceFrame {
  public long time;
  public Dictionary<string,long[]> prices=new Dictionary<string,long[]>();
- public long Get(string id,int k){long[] a;return prices.TryGetValue(id,out a)?a[k]:-1;}
+ public long Get(string id,int k){long[] a;return prices.TryGetValue(id,out a)&&a!=null&&k<a.Length?a[k]:-1;}
  public static PriceFrame From(Dictionary<string,Item> items,long stamp){
-  return new PriceFrame{time=stamp,prices=items.ToDictionary(x=>x.Key,x=>new[]{x.Value.value,x.Value.rap})};
+  return new PriceFrame{time=stamp,prices=items.ToDictionary(x=>x.Key,x=>new[]{x.Value.value,x.Value.rap,(long)x.Value.d})};
  }
 }
 partial class TradeLens {
@@ -47,20 +47,39 @@ partial class TradeLens {
    }
   }catch{historyError=true;}
  }
- void LoadFrames(){
-  frames.Clear();
-  if(marketStamp<=0||sample||!Directory.Exists(frameDir))return;
+ long loaded17=-1;
+ int historyVersion17;
+ static PriceFrame Frame17(string path){
   try{
-   foreach(var path in Directory.GetFiles(frameDir,"*.json").OrderBy(x=>x).Reverse().Take(150)){
-    long t;if(!long.TryParse(Path.GetFileNameWithoutExtension(path),out t)||t>marketStamp)continue;
-    try{var f=Market.Json().Deserialize<PriceFrame>(File.ReadAllText(path));if(f!=null&&f.time==t&&f.prices!=null)frames.Add(f);}catch{historyError=true;}
-   }
-   frames.Reverse();
+   long t;if(!long.TryParse(Path.GetFileNameWithoutExtension(path),out t))return null;
+   var f=Market.Json().Deserialize<PriceFrame>(File.ReadAllText(path));
+   return f!=null&&f.time==t&&f.prices!=null?f:null;
+  }catch{return null;}
+ }
+ async void LoadFrames(){
+  if(sample||marketStamp<=0)return;
+  if(loaded17==marketStamp&&frames.Count>0)return;
+  int version=++historyVersion17;loaded17=marketStamp;
+  var cached=frames.GroupBy(x=>x.time).ToDictionary(g=>g.Key,g=>g.Last());frames.Clear();
+  if(!Directory.Exists(frameDir))return;
+  try{
+   var files=Directory.GetFiles(frameDir,"*.json").Where(path=>{long t;return long.TryParse(Path.GetFileNameWithoutExtension(path),out t)&&t<=marketStamp;}).OrderByDescending(x=>x).Take(150).ToArray();
+   Func<string,PriceFrame> read=path=>{PriceFrame f;return cached.TryGetValue(long.Parse(Path.GetFileNameWithoutExtension(path)),out f)?f:Frame17(path);};
+   int i=0;
+   while(i<files.Length&&frames.Count<2){var f=read(files[i++]);if(f!=null)frames.Insert(0,f);else historyError=true;}
+   if(i==files.Length)return;
+   var older=await System.Threading.Tasks.Task.Run(()=>files.Skip(i).Reverse().Select(read).ToArray());
+   if(IsDisposed||sample||version!=historyVersion17)return;
+   if(older.Any(f=>f==null))historyError=true;
+   frames.InsertRange(0,older.Where(f=>f!=null));
+   if(marketPage.Visible)RefreshMarket();
+   if(toolsPage.Visible&&toolIndex==11)SelectTool(toolIndex);
+   if(home.Visible)RefreshHome();
   }catch{historyError=true;}
  }
  void CatalogStamp(long t){
-  marketStamp=t;frames.Clear();
-  if(t>0)RecordPrices(real,t);
+  marketStamp=t;historyVersion17++;loaded17=-1;
+  if(t>0){RecordPrices(real,t);LoadFrames();}else frames.Clear();
  }
  void OpenMarket(){
   PresenceTab("Market");planner.Visible=catalog.Visible=assistant.Visible=false;marketPage.Visible=true;

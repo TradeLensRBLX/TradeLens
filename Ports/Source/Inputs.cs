@@ -92,8 +92,8 @@ partial class TradeLens {
     d.checks=PlannerChecks().ToArray();
     d.returns=ReturnCount();d.chosen=chosen==null?null:chosen.id;
    }
-   string exitUrl=extra.exitUrl,reportUrl=extra.reportUrl,json;
-   try{extra.exitUrl=extra.reportUrl="";json=Market.Json().Serialize(d);}finally{extra.exitUrl=exitUrl;extra.reportUrl=reportUrl;}
+   string exitUrl=extra.exitUrl,reportUrl=extra.reportUrl,receipt=extra.receipt17,json;
+   try{extra.receipt17=extra.exitUrl=extra.reportUrl="";json=Market.Json().Serialize(d);}finally{extra.receipt17=receipt;extra.exitUrl=exitUrl;extra.reportUrl=reportUrl;}
    if(json==lastSaved)return;
    var bytes=Encoding.UTF8.GetBytes(json);
    Directory.CreateDirectory(folder);
