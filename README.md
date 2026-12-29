@@ -40,9 +40,9 @@
 
 ---
 
-## v15.3.0 - Owner search and Planner alternatives
+## v15.3.1 - Trade Bot search fixes
 
-- In Planner > Trade Bot, choose Find owners. Enter a target asset ID for a specific item or use your existing rules. The bot checks up to four target items and three public owners per item each pass, rotating through candidates. It verifies that each proposed bundle comes from one inventory. Roblox may withhold owners, in which case the bot tries public sellers. A listing does not indicate agreement to trade.
+- In Planner > Trade Bot, choose Find owners. Enter a target asset ID for a specific item or use your existing rules. For Planner selections, Use offer sets the target to the estimate for your selected items. Each pass checks up to four targets, trying up to eight owners per target until four usable inventories are found. Preview results appear during the scan. If no matches qualify, check the message in the results area. It verifies that each proposed bundle comes from one inventory. Roblox may withhold owners, in which case the bot tries public sellers. A listing does not indicate agreement to trade.
 - Auto-send is optional on Windows. It sends one proposal, then stops. Confirmed submissions can trigger a receipt. Use Roblox Outbound to check pending offers before restarting.
 - When assigned values yield no matches, Planner shows labeled RAP alternatives within the same limits. Trade Finder remains available separately for ads.
 

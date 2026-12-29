@@ -46,7 +46,7 @@ partial class TradeLens {
   return active17==null?selected15!=null&&Match15.Same(selected15,Checked15()):active17.All(r=>Ready17(r,auto15.Checked));
  }
  void Reset17(){
-  active17=null;selected15=null;matches15.Items.Clear();auto15.Checked=false;
+  active17=null;selected15=null;matches15.Items.Clear();auto15.Checked=false;Progress19("Ready to search. Click Find owners.");
   target15.Enabled=tolerance15.Enabled=wanted15.Enabled=!useRules17.Checked;
   note15.Text=useRules17.Checked?"All enabled rules scan together. Highest percentage gain wins. One send ends the entire session.":"Using checked Planner items with the target and tolerance above.";
  }

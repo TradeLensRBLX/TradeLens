@@ -39,6 +39,32 @@ class Match15 {
 }
 
 partial class TradeLens {
+ Label state19;
+ bool follow19;
+ void Progress19(string text){
+  if(state19==null||state19.IsDisposed)return;
+  state19.Text=text;state19.Visible=matches15.Items.Count==0;
+  if(state19.Visible)state19.BringToFront();
+ }
+ void Target19(string[] ids){
+  if(!follow19||running15||ids.Length<1||ids.Length>4||ids.Any(id=>!db.ContainsKey(id)))return;
+  var n=ids.Sum(id=>db[id].Price);
+  if(n>1&&n<=target15.Maximum)target15.Value=n;
+ }
+ void Hits19(IEnumerable<Match15> hits){
+  var old=matches15.SelectedItem as Match15;
+  matches15.BeginUpdate();
+  try{
+   matches15.Items.Clear();matches15.Items.AddRange(hits.ToArray());
+   if(matches15.Items.Count>0){
+    state19.Hide();
+    matches15.SelectedIndex=Math.Max(0,old==null?0:matches15.Items.IndexOf(old));
+   }
+  }finally{matches15.EndUpdate();}
+ }
+#if CHECK13
+ Func<string,string,Task<string>> fixture19;
+#endif
  Form bot15;ListBox matches15;Label note15,offer15;
  TextBox wanted15;NumericUpDown target15,tolerance15;
  CheckBox auto15,notify15;Button scan15,stop15,review15,login15;
@@ -55,7 +81,7 @@ partial class TradeLens {
   var p=themes[1];
   bot15=new Form{Text="TradeLens   /   Trade Bot",Icon=Icon,ClientSize=new Size(864,594),AutoScaleMode=AutoScaleMode.None,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent,BackColor=p[0]};
   var f=bot15;f.ShowInTaskbar=false;f.StartPosition=FormStartPosition.Manual;f.Location=new Point(Left+(Width-f.Width)/2,Top+(Height-f.Height)/2);
-  Caption(f,"Trade Bot",20,11,420,40,20,ink,true);
+  Caption(f,"Trade Bot   /   v15.3.1",20,11,410,40,18,ink,true);
   active17=null;selected15=null;
   editRules17=Act(f,"Select items / rules",437,14,210,37,Editor17);
   route17=Act(f,String.IsNullOrEmpty(extra.receipt17)?"Webhook":"Webhook *",657,14,181,37,Webhook17);
@@ -63,13 +89,15 @@ partial class TradeLens {
   Caption(f,"Off uses Planner checks. Rules use their own minimum gain instead of target and tolerance.",216,53,620,32,9,muted);
   useRules17.CheckedChanged+=(s,e)=>Reset17();
   offer15=Caption(f,"",22,84,820,38,11,mint,true);
-  Caption(f,"Target receive value",22,130,210,23,10,ink,true);
+  Caption(f,"Target value",22,130,106,23,10,ink,true);
   Caption(f,"Tolerance (%)",243,130,159,23,10,ink,true);
   Caption(f,"Must include (optional name, acronym or ID)",420,130,416,23,10,ink,true);
   target15=Place(f,new NumericUpDown{Minimum=1,Maximum=999999999999L,ThousandsSeparator=true,Font=new Font("Segoe UI",12)},22,157,201,31);
   tolerance15=Place(f,new NumericUpDown{Minimum=0,Maximum=25,Value=Math.Max(0,Math.Min(25,extra.botTolerance)),Font=new Font("Segoe UI",12)},243,157,150,31);
   wanted15=Place(f,new TextBox{Text=extra.botWanted??"",MaxLength=100,Font=new Font("Segoe UI",12)},420,157,418,31);
-  var ids=Checked15();target15.Value=Math.Max(1,Math.Min(999999999999L,extra.botTarget>0?extra.botTarget:ids.Where(db.ContainsKey).Sum(id=>db[id].Price)));
+  var ids=Checked15();follow19=extra.botTarget<=1;
+  target15.Value=Math.Max(1,Math.Min(999999999999L,extra.botTarget));Target19(ids);
+  Act(f,"Use offer",133,125,90,28,()=>{if(!running15&&!useRules17.Checked){follow19=true;Target19(Checked15());}});
   auto15=Place(f,new CheckBox{Text="Auto-send one match without confirmation",ForeColor=ink,Font=new Font("Segoe UI",10,FontStyle.Bold)},22,198,405,29);
   notify15=Place(f,new CheckBox{Text="Send Discord receipt for confirmed trades",Checked=extra.botNotify,ForeColor=ink,Font=new Font("Segoe UI",10)},440,198,395,29);
   Caption(f,"No Robux, projected or hyped targets, or estimated losses. RAP fills missing values. Estimates can change.",22,230,820,25,9,muted);
@@ -83,6 +111,9 @@ partial class TradeLens {
   });
   Act(f,"Outbound",722,267,116,37,()=>Browse("https://www.roblox.com/trades#outbound"));
   matches15=Place(f,new ListBox{Font=new Font("Segoe UI",10),IntegralHeight=false,HorizontalScrollbar=true,BorderStyle=BorderStyle.None},22,318,816,163);
+  state19=Caption(f,"",22,318,816,163,11,ink,true);
+  state19.TextAlign=ContentAlignment.MiddleCenter;
+  Progress19("Select available items in Planner or choose a rule, then click Find owners.");
   note15=Caption(f,"Public owners and sellers only. These are proposed trades. Owners have not agreed to them.",22,488,820,91,10,muted);
   auto15.CheckedChanged+=(s,e)=>{
    scan15.Text=auto15.Checked?"Start auto-send":"Find owners";
@@ -91,7 +122,8 @@ partial class TradeLens {
 #if !WINDOWS_OCR
   route17.Enabled=notify15.Enabled=auto15.Enabled=login15.Enabled=false;note15.Text="Preview mode. Signing in for auto-send requires the Windows WebView2 build.";
 #endif
-  target15.ValueChanged+=(s,e)=>matches15.Items.Clear();tolerance15.ValueChanged+=(s,e)=>matches15.Items.Clear();wanted15.TextChanged+=(s,e)=>matches15.Items.Clear();
+  Action reset19=()=>{matches15.Items.Clear();Progress19("Click Find owners to search with these settings.");};
+  target15.ValueChanged+=(s,e)=>{if(target15.Focused)follow19=false;reset19();};tolerance15.ValueChanged+=(s,e)=>reset19();wanted15.TextChanged+=(s,e)=>reset19();
   if(useRules17.Checked)Reset17();
   long shownOwner=currentUid;
   var pulse=new System.Windows.Forms.Timer{Interval=500};
@@ -100,7 +132,7 @@ partial class TradeLens {
     if(running15)Stop15();
     shownOwner=currentUid;useRules17.Checked=Rules17().Any(r=>r.enabled);Reset17();
    }
-   var giveIds=Checked15();
+   var giveIds=Checked15();if(!useRules17.Checked)Target19(giveIds);
    offer15.Text=giveIds.Length<1||giveIds.Length>4?"Load a public account and check 1–4 unlocked, available copies in Planner.":"Giving   "+String.Join(" + ",giveIds.Where(db.ContainsKey).Select(id=>db[id].name))+"   /   Est. "+Market.Number(giveIds.Where(db.ContainsKey).Sum(id=>db[id].Price));
    int ready=0;
    if(useRules17.Checked){
@@ -110,7 +142,8 @@ partial class TradeLens {
    if(selected15!=null&&(currentUid!=owner15||!Still17())&&!posting15){
     if(running15)Stop15();matches15.Items.Clear();selected15=null;note15.Text="Planner selection changed. Start a new scan.";
    }
-   scan15.Enabled=!clearing16&&!running15&&(useRules17.Checked?ready>0:giveIds.Length>=1&&giveIds.Length<=4)&&!busy;
+   scan15.Enabled=!clearing16&&!running15&&!busy;
+   if(!running15&&matches15.Items.Count==0&&!state19.Visible)Progress19("Select items or rules, then click Find owners.");
    stop15.Enabled=running15&&!posting15;review15.Enabled=!running15&&matches15.SelectedItem!=null;
   };
   pulse.Tick+=(s,e)=>show();pulse.Start();show();
@@ -132,7 +165,7 @@ partial class TradeLens {
  }
  void Stop15(){
   if(posting15)return;
-  epoch15++;State15(false);auto15.Checked=false;note15.Text="Stopped. No further offers will be sent.";
+  epoch15++;State15(false);auto15.Checked=false;note15.Text="Stopped. No further offers will be sent.";if(matches15.Items.Count==0)Progress19("Search stopped.");
  }
  bool Current15(int epoch){
   return epoch==epoch15&&running15&&!bot15.IsDisposed&&currentUid==owner15&&Still17()&&Visible&&DateTime.UtcNow<expires15;
@@ -141,7 +174,21 @@ partial class TradeLens {
   if(running15||busy||clearing16)return;
   owner15=currentUid;active17=useRules17.Checked?Rules17().Where(r=>Ready17(r,auto15.Checked)).ToArray():null;
   selected15=active17==null?Checked15():active17.Length>0?active17[0].ids:new string[0];
-  if(selected15.Length<1||selected15.Length>4)return;
+  if(selected15.Length<1||selected15.Length>4){
+   matches15.Items.Clear();
+   Progress19(useRules17.Checked?"No eligible rules. Open Select items / rules to check availability and locks.":"Check 1-4 available copies in Planner or open Select items / rules.");
+   note15.Text="Held, manual, protected and unverified copies cannot be offered.";return;
+  }
+  if(active17==null){
+   Target19(selected15);
+   if(selected15.Any(id=>!db.ContainsKey(id)||db[id].Price<=0||db[id].projected||db[id].hyped)){
+    matches15.Items.Clear();Progress19("Choose priced items without a projection or hype flag.");return;
+   }
+   long cost=selected15.Sum(id=>db[id].Price);
+   if(target15.Value*(100+tolerance15.Value)<cost*100m){
+    matches15.Items.Clear();Progress19("Your target range is below the "+Num(cost)+" offer. Click Use offer or raise your target.");return;
+   }
+  }
   SaveBot15();bool automatic=auto15.Checked;
   string hook=Hook17();
   if(automatic&&notify15.Checked&&!WatchState.Valid(hook)){note15.Text="Configure a valid Trade Bot or default Discord webhook first.";return;}
@@ -150,17 +197,20 @@ partial class TradeLens {
   }
   if(automatic&&(loginForm15==null||loginForm15.IsDisposed)){note15.Text="Use Roblox sign-in first. Keep the window open or minimized while scanning.";return;}
   int epoch=++epoch15;expires15=DateTime.UtcNow.AddMinutes(30);
-  State15(true);matches15.Items.Clear();
+  State15(true);matches15.Items.Clear();Progress19("Searching public owners and sellers...");
   string message="Stopped. Check Planner or start a new scan.";
   try{
    while(Current15(epoch)){
     note15.Text="Checking public owners and sellers against your targets...";
     var prices=new Dictionary<string,Item>(db);
     if(automatic&&(marketStamp<=0||Reading.Now-marketStamp>600||info.StartsWith("Imported")||info.StartsWith("Offline"))){message="Refresh prices before auto-send.";break;}
-    var hits=await Discover18(prices,epoch,Api.Request);
+    Func<string,string,Task<string>> request19=Api.Request;
+#if CHECK13
+    if(fixture19!=null)request19=fixture19;
+#endif
+    var hits=await Discover18(prices,epoch,request19);
     if(!Current15(epoch))break;
-    matches15.Items.Clear();matches15.Items.AddRange(hits);
-    if(hits.Length>0)matches15.SelectedIndex=0;
+    Hits19(hits);if(hits.Length==0)Progress19(stats18);
     if(!automatic){message=hits.Length+" owner proposals. "+stats18+" Preview only. No offer sent.";break;}
     if(hits.Length>0){
      var hit=hits[0];
@@ -184,7 +234,7 @@ partial class TradeLens {
   }catch(InvalidOperationException ex){message=posting15?"Delivery uncertain. Check Outbound before restarting.":ex.Message;}
    catch{message=posting15?"Delivery uncertain. Check Outbound before restarting.":"Could not verify the catalog, inventories or Roblox session. Nothing sent.";}
   finally{
-   if(epoch==epoch15&&!bot15.IsDisposed){posting15=false;State15(false);auto15.Checked=false;note15.Text=message;}
+   if(epoch==epoch15&&!bot15.IsDisposed){posting15=false;State15(false);auto15.Checked=false;note15.Text=message;if(matches15.Items.Count==0)Progress19(message.StartsWith("0 owner proposals.")?stats18:message);}
   }
  }
  bool clearing16=false;
@@ -419,6 +469,21 @@ partial class TradeLens {
    }).GetAwaiter().GetResult();
    check(found18.Length==1&&found18[0].fromOwner18&&found18[0].ad.uid==99,"Public owner and inventory lookup without ads");
    active17=oldActive18;extra.rules17=oldRules18;Copies.live=oldBag18;
+   var originalDb19=db;var oldBusy19=busy;var oldWanted19=wanted15.Text;
+   db=local18;running15=false;busy=false;auto15.Checked=false;useRules17.Checked=false;scan15.Enabled=true;
+   target15.Value=1;follow19=true;wanted15.Text="907070";ownerOffset18=0;
+   fixture19=(url,body)=>{
+    if(url.Contains("/owners?"))return Task.FromResult(@"{""data"":[{""owner"":{""id"":101,""name"":""Hidden1""}},{""owner"":{""id"":102,""name"":""Hidden2""}},{""owner"":{""id"":103,""name"":""Hidden3""}},{""owner"":{""id"":104,""name"":""Public""}}]}");
+    if(url.Contains("/users/104/"))return Task.FromResult(@"{""data"":[{""assetId"":907070}]}");
+    throw new Exception("Access denied.");
+   };
+   scan15.PerformClick();
+   check(target15.Value==first18.Price&&matches15.Items.Count==1&&!state19.Visible,"Find owners repairs empty target and skips private inventories");
+   using(var snap=new Bitmap(bot15.Width,bot15.Height)){bot15.DrawToBitmap(snap,new Rectangle(Point.Empty,bot15.Size));snap.Save("found19.png");}
+   fixture19=(url,body)=>{throw new Exception("Rate limited. Please wait a minute.");};
+   scan15.PerformClick();check(state19.Visible&&state19.Text.Contains("rate limit")&&matches15.Items.Count==0,"Rate limit replaces stale search results");
+   follow19=false;target15.Value=1;scan15.PerformClick();check(state19.Visible&&state19.Text.Contains("Use offer"),"Unachievable target offers recovery");
+   db=originalDb19;busy=oldBusy19;fixture19=null;wanted15.Text=oldWanted19;running15=true;auto15.Checked=true;
    int sent=0;long identity=88;
    var outgoing=(Item)bag.Rows[0].Tag;
    var hit=new Match15{ad=ad,receive=new[]{db15["33"]}};

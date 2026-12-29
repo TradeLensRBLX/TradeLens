@@ -68,7 +68,7 @@ partial class TradeLens {
   toolNav=new Button[sections.Length];
   for(int i=0;i<sections.Length;i++){int k=i;toolNav[i]=Act(toolsPage,sections[i],22,59+30*i,176,28,()=>SelectTool(k));}
   source=Caption(toolsPage,"",22,451,175,77,9,muted);
-  Caption(toolsPage,"TradeLens   /   v15.3.0",22,532,175,38,10,muted,true);
+  Caption(toolsPage,"TradeLens   /   v15.3.1",22,532,175,38,10,muted,true);
   desk=Place(toolsPage,new Panel{BackColor=panel},212,61,896,527);desk.Anchor=wide;
   toolInfo=Caption(toolsPage,"",212,5,475,45,15,ink,true);
   toolQuery=Place(toolsPage,new TextBox{BackColor=tile,ForeColor=ink,Font=new Font("Segoe UI",11),BorderStyle=BorderStyle.FixedSingle},693,14,415,32);

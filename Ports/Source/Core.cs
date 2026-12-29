@@ -13,8 +13,8 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 [assembly:System.Reflection.AssemblyTitle("TradeLens")]
-[assembly:System.Reflection.AssemblyInformationalVersion("15.3.0")]
-[assembly:System.Reflection.AssemblyVersion("15.3.0.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("15.3.1")]
+[assembly:System.Reflection.AssemblyVersion("15.3.1.0")]
 
 class Item {
  public string id,name,key,bundle="";
@@ -142,7 +142,7 @@ class Api {
  internal static HttpClient client=new HttpClient(new HttpClientHandler{UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=16000000};
  public static async Task<string> Request(string url,string body){
   using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,url)){
-   req.Headers.UserAgent.ParseAdd("TradeLens/15.3.0");
+   req.Headers.UserAgent.ParseAdd("TradeLens/15.3.1");
    if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
    using(var r=await client.SendAsync(req)){
     if((int)r.StatusCode==429)throw new Exception("Rate limited. Please wait a minute.");
